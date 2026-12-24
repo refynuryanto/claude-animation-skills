@@ -1,0 +1,159 @@
+package com.tebakbola.app.domain
+
+import kotlin.time.Instant
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Profile(
+    val username: String,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("favorite_team") val favoriteTeam: String? = null,
+    @SerialName("monthly_points") val monthlyPoints: Int,
+    @SerialName("total_points") val totalPoints: Int,
+    /** Null selama belum punya poin bulan ini. */
+    val rank: Int? = null,
+    @SerialName("predictions_scored") val predictionsScored: Int,
+    @SerialName("predictions_correct") val predictionsCorrect: Int,
+) {
+    val accuracyPercent: Int?
+        get() = if (predictionsScored == 0) null else predictionsCorrect * 100 / predictionsScored
+}
+
+@Serializable
+data class HistoryItem(
+    val type: Type,
+    val title: String,
+    val detail: String,
+    val points: Int,
+    val at: Instant,
+) {
+    enum class Type { PREDICTION, QUIZ }
+}
+
+@Serializable
+enum class MatchStatus { UPCOMING, LIVE, FINISHED }
+
+@Serializable
+data class Prediction(
+    val home: Int,
+    val away: Int,
+    @SerialName("is_double_points") val isDoublePoints: Boolean = false,
+    @SerialName("is_calculated") val isCalculated: Boolean = false,
+    @SerialName("points_earned") val pointsEarned: Int = 0,
+)
+
+@Serializable
+data class Match(
+    val id: String,
+    @SerialName("league_name") val leagueName: String,
+    @SerialName("home_team") val homeTeam: String,
+    @SerialName("home_logo_url") val homeLogoUrl: String? = null,
+    @SerialName("away_team") val awayTeam: String,
+    @SerialName("away_logo_url") val awayLogoUrl: String? = null,
+    @SerialName("kickoff_time") val kickoffTime: Instant,
+    val status: MatchStatus,
+    @SerialName("home_score") val homeScore: Int? = null,
+    @SerialName("away_score") val awayScore: Int? = null,
+    /** Jatah 2x untuk minggu pertandingan ini belum terpakai. */
+    @SerialName("double_available") val doubleAvailable: Boolean = false,
+    val prediction: Prediction? = null,
+) {
+    /** Hanya untuk tampilan; keputusan akhir tetap di server (save_prediction). */
+    fun isOpen(serverNow: Instant): Boolean = status == MatchStatus.UPCOMING && serverNow < kickoffTime
+}
+
+@Serializable
+data class MatchList(
+    @SerialName("server_time") val serverTime: Instant,
+    val matches: List<Match>,
+)
+
+@Serializable
+data class Quiz(
+    val id: String,
+    val title: String,
+    val category: String? = null,
+    @SerialName("question_count") val questionCount: Int,
+    /** Null = belum pernah diselesaikan. */
+    @SerialName("best_score") val bestScore: Int? = null,
+    @SerialName("in_progress") val inProgress: Boolean = false,
+) {
+    /** Percobaan baru setelah kuis selesai harus dibayar dengan menonton iklan. */
+    val needsAdToPlay: Boolean get() = bestScore != null && !inProgress
+}
+
+@Serializable
+data class QuizQuestion(
+    val id: String,
+    val text: String,
+    val options: Map<String, String>,
+    val eliminated: List<String> = emptyList(),
+    @SerialName("remaining_ms") val remainingMs: Long,
+    @SerialName("lifeline_available") val lifelineAvailable: Boolean,
+)
+
+@Serializable
+data class QuizResult(
+    val score: Int,
+    @SerialName("correct_count") val correctCount: Int,
+    val total: Int,
+    @SerialName("points_awarded") val pointsAwarded: Int,
+    @SerialName("best_score") val bestScore: Int,
+)
+
+/** Keadaan sesi menurut server: berisi soal aktif, atau hasil bila sudah selesai. */
+@Serializable
+data class QuizSession(
+    @SerialName("session_id") val sessionId: String,
+    val index: Int,
+    val total: Int,
+    val score: Int,
+    val question: QuizQuestion? = null,
+    val result: QuizResult? = null,
+)
+
+@Serializable
+data class AnswerOutcome(
+    val correct: Boolean,
+    val points: Int,
+    val bonus: Int,
+    val finished: Boolean,
+)
+
+enum class LeaderboardPeriod(val key: String) { MONTH("month"), WEEK("week") }
+
+@Serializable
+data class LeaderboardEntry(
+    val rank: Int,
+    val username: String,
+    val points: Int,
+    @SerialName("is_me") val isMe: Boolean = false,
+)
+
+@Serializable
+data class Leaderboard(
+    @SerialName("server_time") val serverTime: Instant,
+    @SerialName("period_end") val periodEnd: Instant,
+    val entries: List<LeaderboardEntry>,
+    val me: LeaderboardEntry? = null,
+)
+
+@Serializable
+data class Prize(
+    val title: String,
+    val description: String,
+    val terms: String,
+)
+
+@Serializable
+data class Product(
+    val id: String,
+    val title: String,
+    @SerialName("price_label") val priceLabel: String,
+    @SerialName("image_url") val imageUrl: String,
+    @SerialName("affiliate_url") val affiliateUrl: String,
+)
+
+/** Nama enum = kolom ad_rewards.purpose di database. */
+enum class RewardPurpose { DOUBLE_POINTS, RETRY_QUIZ, FIFTY_FIFTY }

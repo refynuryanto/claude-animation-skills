@@ -1,0 +1,11 @@
+# Salin ke local.properties (tidak ikut di-commit), lalu isi.
+SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_KEY=publishable-atau-anon-key
+# OAuth client ID bertipe "Web application", bukan "Android".
+GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com
+
+# Hanya untuk build release. Build debug selalu memakai iklan uji Google.
+ADMOB_APP_ID=
+ADMOB_REWARDED_ID=
+ADMOB_INTERSTITIAL_ID=
+ADMOB_BANNER_ID=
