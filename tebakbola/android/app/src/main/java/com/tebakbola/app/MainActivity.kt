@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TebakBolaTheme {
-                if (BuildConfig.SUPABASE_URL.isBlank()) {
+                if (BuildConfig.SUPABASE_URL.isBlank() && !BuildConfig.DEMO) {
                     CenteredMessage("Isi SUPABASE_URL dan SUPABASE_KEY di local.properties, lalu build ulang.")
                 } else {
                     RootScreen((application as TebakBolaApp).container)

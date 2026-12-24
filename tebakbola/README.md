@@ -8,6 +8,11 @@ android/    aplikasi: domain/ (model, kontrak) · data/ (Supabase) · ads/ · pu
 supabase/   migrations/ (skema, RPC, RLS) · functions/admob-ssv (verifikasi iklan) · tests/ · seed.sql
 ```
 
+## Mode demo
+
+`cd android && ./gradlew assembleDemo` menghasilkan APK "TebakBola Demo" dengan data contoh di memori: tanpa
+Supabase, tanpa login, iklan uji Google. Bisa terpasang berdampingan dengan aplikasi utama.
+
 ## Menjalankan
 
 1. **Supabase**: buat proyek khusus pengembangan, lalu dari folder `tebakbola/`:

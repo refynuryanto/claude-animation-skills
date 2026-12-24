@@ -6,6 +6,8 @@ import com.tebakbola.app.core.ServerClock
 import com.tebakbola.app.core.attempt
 import com.tebakbola.app.data.SupabaseAuthRepository
 import com.tebakbola.app.data.SupabaseGameRepository
+import com.tebakbola.app.data.demo.DemoAuth
+import com.tebakbola.app.data.demo.DemoGame
 import com.tebakbola.app.domain.AuthRepository
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.push.fetchFcmToken
@@ -24,14 +26,17 @@ class TebakBolaApp : Application() {
 /** Dependency injection manual: cukup untuk satu modul aplikasi. */
 class AppContainer(private val app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val supabase = createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY) {
-        install(Auth)
-        install(Postgrest)
+    private val supabase by lazy {
+        createSupabaseClient(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY) {
+            install(Auth)
+            install(Postgrest)
+        }
     }
 
     val clock = ServerClock()
-    val auth: AuthRepository = SupabaseAuthRepository(supabase)
-    val game: GameRepository = SupabaseGameRepository(supabase, clock)
+    val auth: AuthRepository = if (BuildConfig.DEMO) DemoAuth() else SupabaseAuthRepository(supabase)
+    val game: GameRepository =
+        if (BuildConfig.DEMO) DemoGame(clock) else SupabaseGameRepository(supabase, clock)
     val ads = AdManager(app, scope)
 
     /** Gagal tidak masalah: dicoba lagi setiap aplikasi dibuka. */

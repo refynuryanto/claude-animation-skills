@@ -18,6 +18,7 @@ class GoogleSignInException(message: String, cause: Throwable? = null) : Excepti
 
 /** Google menerima hash nonce, Supabase menerima nilai aslinya: token curian tak bisa dipakai ulang. */
 suspend fun requestGoogleToken(activity: Activity): GoogleToken? {
+    if (BuildConfig.DEMO) return GoogleToken("demo", "demo")
     val rawNonce = UUID.randomUUID().toString()
     val hashedNonce = MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray())
         .joinToString("") { "%02x".format(it) }
