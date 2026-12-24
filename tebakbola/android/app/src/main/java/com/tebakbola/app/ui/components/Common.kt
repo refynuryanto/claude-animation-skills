@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -39,7 +40,7 @@ fun CenteredMessage(text: String, modifier: Modifier = Modifier, onRetry: (() ->
 
 @Composable
 fun CenteredLoading(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = LocalContentColor.current) }
 }
 
 @Composable
@@ -69,7 +70,7 @@ fun Instant.toLocalText(): String = dateTime.format(toJavaInstant().atZone(ZoneI
 fun Duration.toCountdown(): String = coerceAtLeast(Duration.ZERO).toComponents { days, hours, minutes, seconds, _ ->
     when {
         days > 0 -> "$days hari $hours jam"
-        hours > 0 -> "$hours jam $minutes menit"
+        hours > 0 -> "$hours jam $minutes mnt"
         minutes > 0 -> "$minutes mnt $seconds dtk"
         else -> "$seconds dtk"
     }

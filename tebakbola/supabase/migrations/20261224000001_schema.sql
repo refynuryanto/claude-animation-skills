@@ -1,4 +1,4 @@
--- TebakBola: tabel, constraint, RLS.
+-- SLW Skor: tabel, constraint, RLS.
 -- Prinsip: klien hanya MEMBACA tabel publik; semua perubahan lewat RPC (migrasi 2 & 3).
 
 create schema if not exists private;            -- tidak diekspos PostgREST

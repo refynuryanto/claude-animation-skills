@@ -1,4 +1,4 @@
-# TebakBola
+# SLW Skor
 
 Aplikasi Android kuis dan tebak skor sepak bola. Kotlin + Jetpack Compose, backend Supabase, iklan AdMob.
 Folder ini berdiri sendiri dan tidak terkait dengan starter kit Remotion di root repo.
@@ -10,7 +10,7 @@ supabase/   migrations/ (skema, RPC, RLS) · functions/admob-ssv (verifikasi ikl
 
 ## Mode demo
 
-`cd android && ./gradlew assembleDemo` menghasilkan APK "TebakBola Demo" dengan data contoh di memori: tanpa
+`cd android && ./gradlew assembleDemo` menghasilkan APK "SLW Skor Demo" dengan data contoh di memori: tanpa
 Supabase, tanpa login, iklan uji Google. Bisa terpasang berdampingan dengan aplikasi utama.
 
 ## Menjalankan
@@ -23,7 +23,7 @@ Supabase, tanpa login, iklan uji Google. Bisa terpasang berdampingan dengan apli
    Jalankan isi `supabase/seed.sql` di SQL Editor untuk data contoh. Seed mematikan verifikasi iklan
    (`require_ssv = false`), jadi **jangan** dijalankan di proyek produksi.
 2. **Google Sign-In**: di Google Cloud Console buat dua OAuth client ID, yaitu *Web application* dan *Android*
-   (package `com.tebakbola.app` + SHA-1 keystore). Di Supabase > Authentication > Google, aktifkan provider dan
+   (package `com.slwskor.app` + SHA-1 keystore). Di Supabase > Authentication > Google, aktifkan provider dan
    isi client ID + secret dari yang *Web*.
 3. **Aplikasi**: salin `android/local.properties.example` ke `android/local.properties`, isi, lalu buka folder
    `android/` di Android Studio atau jalankan `./gradlew installDebug`.

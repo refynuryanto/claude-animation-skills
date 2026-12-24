@@ -1,48 +1,68 @@
 package com.tebakbola.app.ui.leaderboard
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tebakbola.app.R
 import com.tebakbola.app.ads.BannerAd
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardEntry
 import com.tebakbola.app.domain.LeaderboardPeriod
 import com.tebakbola.app.domain.Prize
+import com.tebakbola.app.ui.components.Avatar
 import com.tebakbola.app.ui.components.LoadContent
+import com.tebakbola.app.ui.components.PitchHeader
+import com.tebakbola.app.ui.components.pitch
 import com.tebakbola.app.ui.components.toCountdown
+import com.tebakbola.app.ui.theme.Brand
+import com.tebakbola.app.ui.theme.ScoreStyle
 import kotlin.time.Instant
 
 @Composable
@@ -54,13 +74,10 @@ fun LeaderboardScreen(viewModel: LeaderboardViewModel) {
         onPauseOrDispose {}
     }
     Column(Modifier.fillMaxSize()) {
-        PrimaryTabRow(state.period.ordinal) {
-            LeaderboardPeriod.entries.forEach { period ->
-                Tab(
-                    selected = period == state.period,
-                    onClick = { viewModel.select(period) },
-                    text = { Text(if (period == LeaderboardPeriod.MONTH) "Bulan ini" else "Minggu ini") },
-                )
+        PitchHeader(markings = false) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Klasemen", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                PeriodSwitch(state.period, viewModel::select)
             }
         }
         LoadContent(state.board, viewModel::refresh, Modifier.weight(1f)) { board ->
@@ -71,48 +88,114 @@ fun LeaderboardScreen(viewModel: LeaderboardViewModel) {
 }
 
 @Composable
+private fun PeriodSwitch(selected: LeaderboardPeriod, onSelect: (LeaderboardPeriod) -> Unit) {
+    Row(Modifier.clip(MaterialTheme.shapes.medium).background(Brand.Tile).selectableGroup()) {
+        LeaderboardPeriod.entries.forEach { period ->
+            val active = period == selected
+            Text(
+                if (period == LeaderboardPeriod.MONTH) "Bulan" else "Minggu",
+                Modifier.clip(MaterialTheme.shapes.medium)
+                    .background(if (active) Brand.Lime else Color.Transparent)
+                    .selectable(active, role = Role.Tab) { onSelect(period) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                color = if (active) Brand.Ink else Brand.OnPitch,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
 fun LeaderboardContent(board: Leaderboard, prize: Prize?, now: Instant, modifier: Modifier = Modifier) {
     Column(modifier) {
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
+            item { PodiumStage(board, now) }
             if (prize != null) item { PrizeCard(prize) }
-            item {
-                Text(
-                    "Reset dalam ${(board.periodEnd - now).toCountdown()}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            items(board.entries.drop(3), key = { it.rank }) { entry ->
+                EntryRow(entry, Modifier.padding(horizontal = 16.dp))
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
-            if (board.entries.isEmpty()) {
-                item { Text("Belum ada poin di periode ini. Jadilah yang pertama!") }
-            } else {
-                item { Podium(board.entries.take(3)) }
-            }
-            items(board.entries.drop(3), key = { it.rank }) { EntryRow(it) }
         }
-        Surface(tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
-            val me = board.me
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                if (me != null) EntryRow(me) else Text("Kamu belum punya poin di periode ini.", Modifier.padding(12.dp))
+        val me = board.me
+        Surface(color = Brand.Lime, contentColor = Brand.Ink, modifier = Modifier.fillMaxWidth()) {
+            if (me != null) {
+                EntryRow(me, Modifier.padding(horizontal = 16.dp), pinned = true)
+            } else {
+                Text("Kamu belum punya poin di periode ini.", Modifier.padding(16.dp), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
 }
 
 @Composable
+private fun PodiumStage(board: Leaderboard, now: Instant) {
+    CompositionLocalProvider(LocalContentColor provides Brand.OnPitch) {
+        Column(Modifier.fillMaxWidth().pitch(markings = false).padding(horizontal = 16.dp)) {
+            Text(
+                "Reset dalam ${(board.periodEnd - now).toCountdown()}",
+                color = Brand.OnPitchMuted, style = MaterialTheme.typography.bodyMedium,
+            )
+            if (board.entries.isEmpty()) {
+                Text(
+                    "Belum ada poin di periode ini. Jadilah yang pertama!",
+                    Modifier.padding(vertical = 24.dp), style = MaterialTheme.typography.titleMedium,
+                )
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    PodiumStep(board.entries.getOrNull(1), 72.dp, Brand.Silver, Modifier.weight(1f))
+                    PodiumStep(board.entries.getOrNull(0), 104.dp, Brand.Gold, Modifier.weight(1f))
+                    PodiumStep(board.entries.getOrNull(2), 52.dp, Brand.Bronze, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PodiumStep(entry: LeaderboardEntry?, height: Dp, color: Color, modifier: Modifier) {
+    if (entry == null) {
+        Spacer(modifier)
+        return
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.border(3.dp, color, CircleShape).padding(5.dp)) {
+            Avatar(entry.username, if (entry.rank == 1) 64.dp else 48.dp)
+        }
+        Text(
+            entry.username, Modifier.padding(top = 8.dp),
+            color = if (entry.isMe) Brand.Lime else Color.Unspecified,
+            style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text("${entry.points} poin", color = Brand.OnPitchMuted, style = MaterialTheme.typography.bodySmall)
+        Box(
+            Modifier.padding(top = 8.dp).fillMaxWidth().height(height)
+                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).background(color),
+            contentAlignment = Alignment.Center,
+        ) { Text("${entry.rank}", color = Brand.Ink, style = ScoreStyle) }
+    }
+}
+
+@Composable
 private fun PrizeCard(prize: Prize) {
     var showTerms by rememberSaveable { mutableStateOf(false) }
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer),
-    ) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
-            Text(prize.title, style = MaterialTheme.typography.titleMedium)
-            Text(prize.description)
-            TextButton({ showTerms = true }) { Text("Syarat & ketentuan") }
+    Card(Modifier.fillMaxWidth().padding(16.dp), shape = MaterialTheme.shapes.large) {
+        Row(
+            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(Brand.Gold),
+                contentAlignment = Alignment.Center,
+            ) { Icon(painterResource(R.drawable.ic_trophy), contentDescription = null, tint = Brand.Ink) }
+            Column {
+                Text(prize.title, style = MaterialTheme.typography.titleMedium)
+                Text(prize.description, style = MaterialTheme.typography.bodyMedium)
+                TextButton({ showTerms = true }, contentPadding = PaddingValues(0.dp)) { Text("Syarat & ketentuan") }
+            }
         }
     }
     if (showTerms) {
@@ -126,49 +209,20 @@ private fun PrizeCard(prize: Prize) {
 }
 
 @Composable
-private fun Podium(top: List<LeaderboardEntry>) {
+private fun EntryRow(entry: LeaderboardEntry, modifier: Modifier = Modifier, pinned: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom,
+        modifier.fillMaxWidth().padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PodiumStep(top.getOrNull(1), 84.dp, Modifier.weight(1f))
-        PodiumStep(top.getOrNull(0), 116.dp, Modifier.weight(1f))
-        PodiumStep(top.getOrNull(2), 64.dp, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun PodiumStep(entry: LeaderboardEntry?, height: Dp, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (entry == null) return@Column
-        val champion = entry.rank == 1
-        Text(
-            entry.username, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            fontWeight = if (entry.isMe) FontWeight.Bold else null,
-        )
-        Text("${entry.points}", style = MaterialTheme.typography.titleMedium)
-        Surface(
-            Modifier.fillMaxWidth().height(height).padding(top = 4.dp),
-            shape = MaterialTheme.shapes.medium,
-            color = if (champion) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text("${entry.rank}", style = MaterialTheme.typography.headlineLarge)
-            }
-        }
-    }
-}
-
-@Composable
-private fun EntryRow(entry: LeaderboardEntry) {
-    val weight = if (entry.isMe) FontWeight.Bold else null
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${entry.rank}", Modifier.width(48.dp), fontWeight = weight)
+        Text("${entry.rank}", Modifier.width(32.dp), style = ScoreStyle.copy(fontSize = 24.sp, lineHeight = 28.sp))
+        Avatar(entry.username, 36.dp)
         Text(
             if (entry.isMe) "${entry.username} (kamu)" else entry.username,
-            Modifier.weight(1f), fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (entry.isMe && !pinned) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            style = MaterialTheme.typography.titleSmall,
         )
-        Text("${entry.points} poin", fontWeight = weight)
+        Text("${entry.points}", style = ScoreStyle.copy(fontSize = 24.sp, lineHeight = 28.sp))
     }
 }

@@ -20,7 +20,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "com.tebakbola.app"
+        applicationId = "com.slwskor.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -41,9 +43,12 @@ import com.tebakbola.app.domain.GameException
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Profile
+import com.tebakbola.app.ui.components.Avatar
 import com.tebakbola.app.ui.components.LoadContent
+import com.tebakbola.app.ui.components.PitchHeader
 import com.tebakbola.app.ui.components.ShowMessages
 import com.tebakbola.app.ui.components.toLocalText
+import com.tebakbola.app.ui.theme.ScoreStyle
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,9 +99,11 @@ fun ProfileScreen(viewModel: ProfileViewModel, snackbar: SnackbarHostState, onBa
     val data by viewModel.data.collectAsStateWithLifecycle()
     ShowMessages(viewModel.messages, snackbar)
     Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") }
-            Text("Profil", style = MaterialTheme.typography.titleLarge)
+        PitchHeader {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack, Modifier.offset(x = (-12).dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") }
+                Text("Profil", style = MaterialTheme.typography.headlineMedium)
+            }
         }
         LoadContent(data, viewModel::refresh) { ProfileContent(it, viewModel::signOut, viewModel::deleteAccount) }
     }
@@ -108,37 +115,48 @@ fun ProfileContent(data: ProfileData, onSignOut: () -> Unit, onDelete: () -> Uni
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text(profile.username, style = MaterialTheme.typography.headlineMedium)
-            profile.favoriteTeam?.let { Text("Klub favorit: $it") }
-        }
-        item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Stat("Poin bulan ini", "${profile.monthlyPoints}")
-                    Stat("Peringkat bulan ini", profile.rank?.toString() ?: "-")
-                    Stat("Total poin", "${profile.totalPoints}")
-                    Stat("Akurasi tebakan", profile.accuracyPercent?.let { "$it%" } ?: "-")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Avatar(profile.username, 72.dp)
+                Column {
+                    Text(profile.username, style = MaterialTheme.typography.headlineSmall)
+                    profile.favoriteTeam?.let {
+                        Text("Klub favorit: $it", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
-        item { Text("Riwayat", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row {
+                        Stat("Poin bulan ini", "${profile.monthlyPoints}", Modifier.weight(1f))
+                        Stat("Peringkat bulan ini", profile.rank?.let { "#$it" } ?: "–", Modifier.weight(1f))
+                    }
+                    Row {
+                        Stat("Total poin", "${profile.totalPoints}", Modifier.weight(1f))
+                        Stat("Akurasi tebakan", profile.accuracyPercent?.let { "$it%" } ?: "–", Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        item { Text("Riwayat", style = MaterialTheme.typography.titleLarge) }
         if (data.history.isEmpty()) item { Text("Belum ada riwayat.") }
         items(data.history) { item ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(item.title, style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "${item.detail} · ${item.at.toLocalText()}",
+                        "${item.detail}\n${item.at.toLocalText()}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text("+${item.points}", style = MaterialTheme.typography.titleMedium)
+                Text("+${item.points}", style = ScoreStyle.copy(fontSize = 28.sp, lineHeight = 32.sp))
             }
         }
         item {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            OutlinedButton(onSignOut, Modifier.fillMaxWidth()) { Text("Keluar") }
+            OutlinedButton(onSignOut, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) { Text("Keluar") }
             TextButton({ confirmDelete = true }, Modifier.fillMaxWidth()) {
                 Text("Hapus akun", color = MaterialTheme.colorScheme.error)
             }
@@ -161,9 +179,9 @@ fun ProfileContent(data: ProfileData, onSignOut: () -> Unit, onDelete: () -> Uni
 }
 
 @Composable
-private fun Stat(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Text(label)
-        Text(value, style = MaterialTheme.typography.titleMedium)
+private fun Stat(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(value, style = ScoreStyle)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

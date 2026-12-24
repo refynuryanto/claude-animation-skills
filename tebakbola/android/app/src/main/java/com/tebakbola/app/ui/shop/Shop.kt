@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +38,8 @@ import com.tebakbola.app.core.reload
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.Product
 import com.tebakbola.app.ui.components.LoadContent
+import com.tebakbola.app.ui.components.PitchTitle
+import com.tebakbola.app.ui.theme.ScoreStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,6 +64,7 @@ fun ShopScreen(viewModel: ShopViewModel) {
     val products by viewModel.products.collectAsStateWithLifecycle()
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
+        PitchTitle("Toko", "Rekomendasi jersey dan perlengkapan bola")
         LoadContent(products, viewModel::refresh, Modifier.weight(1f)) { list ->
             ShopContent(list, { openLink(context, it.affiliateUrl) }, Modifier.weight(1f))
         }
@@ -87,7 +91,6 @@ fun ShopContent(products: List<Product>, onBuy: (Product) -> Unit, modifier: Mod
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Rekomendasi", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Tautan mengarah ke mitra e-commerce. Pengelola dapat menerima komisi dari pembelianmu. " +
                         "Harga bisa berubah.",
@@ -98,7 +101,7 @@ fun ShopContent(products: List<Product>, onBuy: (Product) -> Unit, modifier: Mod
             }
         }
         items(products, key = { it.id }) { product ->
-            Card {
+            Card(shape = MaterialTheme.shapes.large) {
                 AsyncImage(
                     product.imageUrl, contentDescription = null,
                     Modifier.fillMaxWidth().aspectRatio(1f), contentScale = ContentScale.Crop,
@@ -108,8 +111,8 @@ fun ShopContent(products: List<Product>, onBuy: (Product) -> Unit, modifier: Mod
                         product.title, style = MaterialTheme.typography.titleSmall,
                         minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(product.priceLabel, color = MaterialTheme.colorScheme.primary)
-                    Button({ onBuy(product) }, Modifier.fillMaxWidth(), contentPadding = PaddingValues(4.dp)) {
+                    Text(product.priceLabel, style = ScoreStyle.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                    Button({ onBuy(product) }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(4.dp)) {
                         Text("Beli Sekarang", maxLines = 1)
                     }
                 }

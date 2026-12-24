@@ -1,7 +1,13 @@
 package com.tebakbola.app.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,10 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
@@ -28,25 +37,36 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
+import com.tebakbola.app.R
+import com.tebakbola.app.core.dataOrNull
 import com.tebakbola.app.domain.AdGate
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.MatchStatus
 import com.tebakbola.app.domain.Prediction
 import com.tebakbola.app.domain.Profile
 import com.tebakbola.app.domain.Quiz
+import com.tebakbola.app.ui.components.Avatar
+import com.tebakbola.app.ui.components.Crest
 import com.tebakbola.app.ui.components.LoadContent
+import com.tebakbola.app.ui.components.PitchHeader
 import com.tebakbola.app.ui.components.ShowMessages
+import com.tebakbola.app.ui.components.crestColor
 import com.tebakbola.app.ui.components.toCountdown
 import com.tebakbola.app.ui.components.toLocalText
+import com.tebakbola.app.ui.theme.Brand
+import com.tebakbola.app.ui.theme.ScoreStyle
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,14 +86,54 @@ fun HomeScreen(
         onPauseOrDispose {}
     }
 
-    PullToRefreshBox(state.refreshing, { viewModel.refresh(byUser = true) }, Modifier.fillMaxSize()) {
-        LoadContent(state.content, viewModel::refresh) { data ->
-            HomeContent(
-                data, now, state.busyMatchId, onProfile, onPlayQuiz,
-                onSave = viewModel::savePrediction,
-                onDouble = { viewModel.activateDouble(it, ads) },
-            )
+    Column(Modifier.fillMaxSize()) {
+        HomeHeader(state.content.dataOrNull()?.profile, onProfile)
+        PullToRefreshBox(state.refreshing, { viewModel.refresh(byUser = true) }, Modifier.weight(1f)) {
+            LoadContent(state.content, viewModel::refresh) { data ->
+                HomeContent(
+                    data, now, state.busyMatchId, onPlayQuiz,
+                    onSave = viewModel::savePrediction,
+                    onDouble = { viewModel.activateDouble(it, ads) },
+                )
+            }
         }
+    }
+}
+
+@Composable
+fun HomeHeader(profile: Profile?, onProfile: () -> Unit) {
+    PitchHeader {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "SLW Skor", Modifier.weight(1f),
+                color = Brand.Lime, style = MaterialTheme.typography.headlineMedium,
+            )
+            if (profile != null) {
+                Row(
+                    Modifier.clip(MaterialTheme.shapes.medium)
+                        .clickable(onClickLabel = "Buka profil", onClick = onProfile).padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(profile.username, style = MaterialTheme.typography.titleSmall)
+                    Avatar(profile.username)
+                }
+            }
+        }
+        if (profile != null) {
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                HeaderStat("${profile.monthlyPoints}", "poin bulan ini")
+                HeaderStat(profile.rank?.let { "#$it" } ?: "–", "peringkat")
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderStat(value: String, label: String) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(value, Modifier.alignByBaseline(), style = ScoreStyle)
+        Text(label, Modifier.alignByBaseline(), color = Brand.OnPitchMuted, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -82,7 +142,6 @@ fun HomeContent(
     data: HomeData,
     now: Instant,
     busyMatchId: String?,
-    onProfile: () -> Unit,
     onPlayQuiz: (String) -> Unit,
     onSave: (Match, Int, Int) -> Unit,
     onDouble: (Match) -> Unit,
@@ -92,9 +151,8 @@ fun HomeContent(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        data.profile?.let { item { ProfileHeader(it, onProfile) } }
         data.latestQuiz?.let { item { QuizBanner(it) { onPlayQuiz(it.id) } } }
-        item { Text("Tebak skor", style = MaterialTheme.typography.titleLarge) }
+        item { Text("Pertandingan", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
         if (data.matches.isEmpty()) item { Text("Belum ada pertandingan. Tarik ke bawah untuk memuat ulang.") }
         items(data.matches, key = { it.id }) { match ->
             MatchCard(match, now, busyMatchId, { home, away -> onSave(match, home, away) }, { onDouble(match) })
@@ -103,45 +161,27 @@ fun HomeContent(
 }
 
 @Composable
-private fun ProfileHeader(profile: Profile, onClick: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Buka profil", onClick = onClick),
-        colors = CardDefaults.cardColors(
-            MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary,
-        ),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(profile.username, style = MaterialTheme.typography.titleLarge)
-                Text("Lihat profil", style = MaterialTheme.typography.bodySmall)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${profile.monthlyPoints} poin", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    profile.rank?.let { "Peringkat $it bulan ini" } ?: "Belum berperingkat",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun QuizBanner(quiz: Quiz, onClick: () -> Unit) {
     Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer),
+        onClick, Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(Brand.Lime, Brand.Ink),
     ) {
         Row(
             Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Icon(painterResource(R.drawable.ic_quiz), contentDescription = null, Modifier.size(36.dp))
             Column(Modifier.weight(1f)) {
-                Text("Kuis terbaru", style = MaterialTheme.typography.labelMedium)
                 Text(quiz.title, style = MaterialTheme.typography.titleMedium)
+                Text("${quiz.questionCount} soal, 15 detik per soal", style = MaterialTheme.typography.bodySmall)
             }
-            Button(onClick) { Text(if (quiz.inProgress) "Lanjutkan" else "Main") }
+            Text(
+                if (quiz.inProgress) "Lanjutkan" else "Main",
+                Modifier.clip(MaterialTheme.shapes.small).background(Brand.Ink).padding(horizontal = 16.dp, vertical = 10.dp),
+                color = Brand.Lime, style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
@@ -158,101 +198,188 @@ private fun MatchCard(
     val saved = match.prediction
     var home by rememberSaveable(match.id, saved?.home) { mutableIntStateOf(saved?.home ?: 0) }
     var away by rememberSaveable(match.id, saved?.away) { mutableIntStateOf(saved?.away ?: 0) }
+    val homeColor = crestColor(match.homeTeam)
+    // Dua tim dengan warna perisai yang sama sulit dibedakan; geser salah satunya.
+    val awayColor = crestColor(match.awayTeam).let { if (it == homeColor) (it + 1).mod(8) else it }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text(match.leagueName, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                Text(statusText(match, now), style = MaterialTheme.typography.labelMedium)
-            }
-            TeamRow(match.homeTeam, match.homeLogoUrl, if (open) home else match.homeScore, open) { home = it }
-            TeamRow(match.awayTeam, match.awayLogoUrl, if (open) away else match.awayScore, open) { away = it }
-
-            if (open) {
-                Text(
-                    "Kick-off ${match.kickoffTime.toLocalText()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val changed = saved == null || saved.home != home || saved.away != away
-                Button(
-                    onClick = { onSave(home, away) },
-                    enabled = changed && busyMatchId == null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(match.leagueName, style = MaterialTheme.typography.labelMedium)
                     Text(
-                        when {
-                            busyMatchId == match.id -> "Memproses..."
-                            saved == null -> "Simpan tebakan"
-                            changed -> "Ubah tebakan"
-                            else -> "Tebakan tersimpan"
-                        },
+                        match.kickoffTime.toLocalText(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (saved != null && !saved.isDoublePoints && match.doubleAvailable) {
-                    OutlinedButton(
-                        onClick = onDouble,
-                        enabled = busyMatchId == null,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Tonton iklan untuk 2x poin") }
-                }
-            } else {
-                Text(predictionText(saved), style = MaterialTheme.typography.bodyMedium)
+                StatusChip(match, now)
             }
-            if (saved?.isDoublePoints == true) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Team(match.homeTeam, match.homeLogoUrl, homeColor, Modifier.weight(1f))
+                ScoreColumn(match.homeTeam, if (open) home else match.homeScore, open) { home = it }
+                Text(":", Modifier.padding(horizontal = 6.dp), style = ScoreStyle.copy(fontSize = 28.sp))
+                ScoreColumn(match.awayTeam, if (open) away else match.awayScore, open) { away = it }
+                Team(match.awayTeam, match.awayLogoUrl, awayColor, Modifier.weight(1f))
+            }
+            if (open) {
+                PredictionActions(match, home, away, busyMatchId, onSave, onDouble)
+            } else {
+                PredictionOutcome(saved)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PredictionActions(
+    match: Match,
+    home: Int,
+    away: Int,
+    busyMatchId: String?,
+    onSave: (Int, Int) -> Unit,
+    onDouble: () -> Unit,
+) {
+    val saved = match.prediction
+    val changed = saved == null || saved.home != home || saved.away != away
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { onSave(home, away) },
+            enabled = changed && busyMatchId == null,
+            shape = MaterialTheme.shapes.medium,
+            colors = ButtonDefaults.buttonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                when {
+                    busyMatchId == match.id -> "Memproses..."
+                    saved == null -> "Simpan tebakan"
+                    changed -> "Ubah tebakan"
+                    else -> "Tebakan tersimpan"
+                },
+            )
+        }
+        when {
+            saved?.isDoublePoints == true -> DoubleBadge()
+            saved != null && match.doubleAvailable -> OutlinedButton(
+                onClick = onDouble,
+                enabled = busyMatchId == null,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, Modifier.size(18.dp))
+                Text("Tonton iklan untuk 2x poin", Modifier.padding(start = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DoubleBadge() {
+    Row(
+        Modifier.clip(MaterialTheme.shapes.small).background(Brand.Gold).padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, Modifier.size(16.dp), tint = Brand.Ink)
+        Text("2x poin aktif", color = Brand.Ink, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun PredictionOutcome(prediction: Prediction?) {
+    if (prediction == null) {
+        Text(
+            "Kamu tidak menebak pertandingan ini.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Tebakanmu ${prediction.home}-${prediction.away}" +
+                    if (prediction.isCalculated) "" else ". Menunggu hasil akhir.",
+                Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+            )
+            if (prediction.isCalculated) {
+                val won = prediction.pointsEarned > 0
                 Text(
-                    "2x poin aktif",
-                    color = MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold,
+                    "+${prediction.pointsEarned} poin",
+                    Modifier.clip(MaterialTheme.shapes.small)
+                        .background(if (won) Brand.Lime else MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    color = if (won) Brand.Ink else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
         }
+        if (prediction.isDoublePoints) DoubleBadge()
     }
-}
-
-private fun statusText(match: Match, now: Instant): String = when {
-    match.status == MatchStatus.FINISHED -> "Selesai"
-    match.isOpen(now) -> "Tutup ${(match.kickoffTime - now).toCountdown()}"
-    match.status == MatchStatus.LIVE -> "Berlangsung"
-    else -> "Terkunci"
-}
-
-private fun predictionText(prediction: Prediction?): String = when {
-    prediction == null -> "Kamu tidak menebak pertandingan ini."
-    prediction.isCalculated ->
-        "Tebakanmu ${prediction.home}-${prediction.away}: +${prediction.pointsEarned} poin"
-    else -> "Tebakanmu ${prediction.home}-${prediction.away}. Menunggu hasil akhir."
 }
 
 @Composable
-private fun TeamRow(name: String, logoUrl: String?, score: Int?, editable: Boolean, onChange: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (logoUrl != null) AsyncImage(logoUrl, contentDescription = null, Modifier.size(32.dp))
-        Text(
-            name, Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
-        val value = score ?: 0
-        if (editable) {
-            FilledTonalIconButton(
-                { onChange(value - 1) }, enabled = value > 0,
-                modifier = Modifier.semantics { contentDescription = "Kurangi skor $name" },
-            ) { Text("−") }
-        }
-        Text(
-            score?.toString() ?: "-", Modifier.size(width = 32.dp, height = 32.dp),
-            style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
-        )
-        if (editable) {
-            FilledTonalIconButton(
-                { onChange(value + 1) }, enabled = value < 20,
-                modifier = Modifier.semantics { contentDescription = "Tambah skor $name" },
-            ) { Text("+") }
-        }
+private fun StatusChip(match: Match, now: Instant) {
+    val left = match.kickoffTime - now
+    val colors = MaterialTheme.colorScheme
+    val (text, container, content) = when {
+        match.status == MatchStatus.FINISHED -> Triple("Selesai", colors.surfaceVariant, colors.onSurfaceVariant)
+        match.isOpen(now) && left < 1.hours -> Triple("Tutup ${left.toCountdown()}", Brand.Gold, Brand.Ink)
+        match.isOpen(now) ->
+            Triple("Tutup ${left.toCountdown()}", colors.primaryContainer, colors.onPrimaryContainer)
+        match.status == MatchStatus.LIVE -> Triple("Berlangsung", Color(0xFFC62828), Color.White)
+        else -> Triple("Terkunci", colors.surfaceVariant, colors.onSurfaceVariant)
     }
+    Text(
+        text,
+        Modifier.clip(MaterialTheme.shapes.small).background(container).padding(horizontal = 8.dp, vertical = 4.dp),
+        color = content, style = MaterialTheme.typography.labelMedium,
+    )
+}
+
+@Composable
+private fun Team(name: String, logoUrl: String?, color: Int, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Crest(name, logoUrl, color = color)
+        Text(
+            name, Modifier.padding(horizontal = 6.dp),
+            style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+            minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ScoreColumn(team: String, score: Int?, editable: Boolean, onChange: (Int) -> Unit) {
+    val value = score ?: 0
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (editable) StepButton("+", "Tambah skor $team", value < 20) { onChange(value + 1) }
+        AnimatedContent(
+            score,
+            Modifier.clip(MaterialTheme.shapes.small).background(Brand.Tile),
+            transitionSpec = {
+                val direction = if ((targetState ?: 0) > (initialState ?: 0)) 1 else -1
+                slideInVertically { it * direction } togetherWith slideOutVertically { -it * direction }
+            },
+            label = "skor",
+        ) { shown ->
+            Box(Modifier.size(width = 48.dp, height = 56.dp), contentAlignment = Alignment.Center) {
+                Text(shown?.toString() ?: "–", color = Brand.OnPitch, style = ScoreStyle)
+            }
+        }
+        if (editable) StepButton("−", "Kurangi skor $team", value > 0) { onChange(value - 1) }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick, Modifier.semantics { contentDescription = description }, enabled,
+        shape = MaterialTheme.shapes.small,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) { Text(symbol, style = MaterialTheme.typography.titleLarge) }
 }

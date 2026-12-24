@@ -1,4 +1,6 @@
 <resources>
-    <style name="Theme.TebakBola" parent="android:Theme.Material.Light.NoActionBar" />
-    <color name="ic_launcher_background">#0B6B3A</color>
+    <style name="Theme.TebakBola" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+    </style>
+    <color name="ic_launcher_background">#06301D</color>
 </resources>
