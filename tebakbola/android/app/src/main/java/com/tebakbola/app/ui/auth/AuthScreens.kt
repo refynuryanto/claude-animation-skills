@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -26,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tebakbola.app.domain.suggestUsername
 import com.tebakbola.app.ui.OnPitch
 import com.tebakbola.app.ui.components.LimeButton
 import com.tebakbola.app.ui.theme.Brand
@@ -69,7 +74,7 @@ fun SignInScreen(viewModel: AuthViewModel) {
 @Composable
 fun ProfileSetupScreen(viewModel: AuthViewModel, onDone: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var username by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf(suggestUsername()) }
     var team by rememberSaveable { mutableStateOf("") }
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Brand.OnPitch, unfocusedTextColor = Brand.OnPitch,
@@ -79,11 +84,17 @@ fun ProfileSetupScreen(viewModel: AuthViewModel, onDone: () -> Unit) {
         cursorColor = Brand.Lime,
     )
     AuthLayout {
-        Text("Buat profil", style = MaterialTheme.typography.displaySmall)
+        Text("Siap main!", style = MaterialTheme.typography.displaySmall)
+        Text("Ini username-mu. Langsung pakai, atau ganti sesukamu.", style = MaterialTheme.typography.bodyLarge)
         OutlinedTextField(
             username, { username = it.take(20) },
             label = { Text("Username") },
             supportingText = { Text("3-20 karakter: huruf, angka, garis bawah. Tampil di klasemen.") },
+            trailingIcon = {
+                IconButton(onClick = { username = suggestUsername() }) {
+                    Icon(Icons.Rounded.Refresh, "Acak username", tint = Brand.Lime)
+                }
+            },
             singleLine = true, colors = fieldColors, shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )

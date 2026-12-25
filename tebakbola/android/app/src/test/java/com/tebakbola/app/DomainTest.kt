@@ -5,6 +5,8 @@ import com.tebakbola.app.domain.GameError
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.MatchList
 import com.tebakbola.app.domain.MatchStatus
+import com.tebakbola.app.domain.suggestUsername
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.serialization.json.Json
@@ -29,6 +31,11 @@ class DomainTest {
         assertTrue(match.isOpen(kickoff - 1.seconds))
         assertFalse(match.isOpen(kickoff))
         assertFalse(match.copy(status = MatchStatus.LIVE).isOpen(kickoff - 1.seconds))
+    }
+
+    @Test fun `usulan username selalu diterima server`() {
+        val valid = Regex("^[A-Za-z0-9_]{3,20}$")
+        repeat(2_000) { seed -> suggestUsername(Random(seed)).let { assertTrue(it, valid.matches(it)) } }
     }
 
     @Test fun `kode error server dikenali`() {
