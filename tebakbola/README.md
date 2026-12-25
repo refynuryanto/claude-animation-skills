@@ -47,25 +47,26 @@ Function `sync-matches` berjalan tiap 5 menit: mengambil jadwal kemarin s.d. 7 h
 pertandingan yang sedang berjalan, dan menyimpan skor akhir. Poin lalu dihitung trigger database.
 
 1. Buat akun di api-football.com dan salin kunci API-nya.
-2. Karang satu kata sandi acak panjang untuk `SYNC_SECRET`, lalu dari folder `tebakbola/`:
+2. Dari folder `tebakbola/`:
    ```
    supabase db push
    supabase functions deploy sync-matches
-   supabase secrets set API_FOOTBALL_KEY=... SYNC_SECRET=...
+   supabase secrets set API_FOOTBALL_KEY=...
    ```
-3. Cocokkan liga dan nama tim (memakai 2 permintaan):
-   ```
-   curl -X POST -H "x-sync-secret: ..." "https://<ref>.supabase.co/functions/v1/sync-matches?mode=check"
-   ```
+3. Isi alamat proyek di `supabase/setup/cron.sql`, lalu jalankan di SQL Editor. Kata sandi antara cron dan function
+   dibuat otomatis dan disimpan di Vault.
+4. Tunggu 1 menit, lalu jalankan `supabase/setup/cek.sql` untuk melihat laporannya.
    **Wajib untuk Liga 1**: pastikan ID di `private.sync_sources` (274) memang kasta tertinggi Indonesia pada musim
    berjalan, dan tim senior putra memang bernama `Indonesia`. Perbaiki tabel itu bila berbeda.
-4. Isi dua nilai di `supabase/setup/cron.sql`, jalankan di SQL Editor.
+
+Tanpa CLI: `setup/bundle.sh` membuat satu berkas per function untuk ditempel di Edge Functions > Via Editor.
+Matikan "Verify JWT" di pengaturan function tersebut.
 
 | Kebutuhan | Cara |
 |---|---|
 | Tambah/matikan liga | Tabel `private.sync_sources` (`is_active`) |
 | Ganti paket API | `update private.settings set daily_quota = 7500;` Mulai 1000, skor dipantau lebih rapat |
-| Lihat kegagalan | `select * from private.sync_days where error is not null;` dan log function |
+| Lihat kegagalan | Jalankan `setup/cek.sql`, dan lihat log function |
 | Pakai kembali robot setelah koreksi manual | `update matches set is_manual = false where id = '...';` |
 
 Yang dipakai adalah skor 90 menit: gol perpanjangan waktu dan adu penalti tidak dihitung. Tulis ini di syarat &

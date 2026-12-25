@@ -1,3 +1,4 @@
+import { rpc } from "../_shared/rpc.ts";
 import { type ApiFixture, apiError, type MatchRow, type Source, toMatchRow } from "./fixtures.ts";
 
 const API = "https://v3.football.api-sports.io";
@@ -12,17 +13,6 @@ async function callApi<T>(path: string): Promise<T[]> {
   const error = apiError(body);
   if (error) throw new Error(error);
   return body.response;
-}
-
-async function rpc<T>(name: string, params: Record<string, unknown> = {}): Promise<T> {
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
-    body: JSON.stringify(params),
-  });
-  if (!response.ok) throw new Error(`${name}: ${response.status} ${await response.text()}`);
-  return await response.json();
 }
 
 async function sync() {
@@ -75,9 +65,12 @@ async function check() {
 }
 
 Deno.serve(async (request) => {
-  const secret = Deno.env.get("SYNC_SECRET");
-  if (!secret || request.headers.get("x-sync-secret") !== secret) return new Response("forbidden", { status: 403 });
   try {
+    const secret = request.headers.get("x-sync-secret");
+    if (!secret || !(await rpc<boolean>("check_sync_secret", { p_secret: secret }))) {
+      return new Response("forbidden", { status: 403 });
+    }
+    if (!Deno.env.get("API_FOOTBALL_KEY")) throw new Error("Secret API_FOOTBALL_KEY belum diisi");
     const mode = new URL(request.url).searchParams.get("mode");
     return Response.json(mode === "check" ? await check() : await sync());
   } catch (error) {

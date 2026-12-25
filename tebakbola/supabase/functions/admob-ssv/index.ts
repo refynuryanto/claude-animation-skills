@@ -1,3 +1,4 @@
+import { rpc } from "../_shared/rpc.ts";
 import { parseReward, verifySignature } from "./verify.ts";
 
 const KEYS_URL = "https://www.gstatic.com/admob/reward/verifier-keys.json";
@@ -25,22 +26,12 @@ Deno.serve(async (request) => {
     const reward = parseReward(rawQuery);
     if (!reward) return new Response("ok"); // ping verifikasi URL dari konsol AdMob
 
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/record_ad_reward`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-      },
-      body: JSON.stringify({
-        p_transaction_id: reward.transactionId,
-        p_user_id: reward.userId,
-        p_purpose: reward.purpose,
-        p_target_id: reward.targetId,
-      }),
+    await rpc("record_ad_reward", {
+      p_transaction_id: reward.transactionId,
+      p_user_id: reward.userId,
+      p_purpose: reward.purpose,
+      p_target_id: reward.targetId,
     });
-    if (!response.ok) throw new Error(`record_ad_reward: ${response.status} ${await response.text()}`);
     return new Response("ok");
   } catch (error) {
     console.error(error);
