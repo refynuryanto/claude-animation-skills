@@ -18,6 +18,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +34,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -129,10 +134,21 @@ internal fun initials(name: String): String {
 /** Logo klub, atau perisai dua warna berinisial bila admin tidak mengisi logo. */
 @Composable
 fun Crest(name: String, logoUrl: String?, size: Dp = 56.dp, color: Int = crestColor(name)) {
-    if (logoUrl != null) {
-        AsyncImage(logoUrl, contentDescription = null, Modifier.size(size))
-        return
+    // Perisai berinisial tampil sampai logo termuat, dan tetap tampil bila logo gagal.
+    var loaded by remember(logoUrl) { mutableStateOf(false) }
+    Box(Modifier.size(size)) {
+        if (!loaded) Shield(name, size, color)
+        if (logoUrl != null) {
+            AsyncImage(
+                logoUrl, contentDescription = null, Modifier.size(size), contentScale = ContentScale.Fit,
+                onSuccess = { loaded = true },
+            )
+        }
     }
+}
+
+@Composable
+private fun Shield(name: String, size: Dp, color: Int) {
     val (left, right) = crestColors[color]
     Box(
         Modifier.size(size).clip(ShieldShape).drawBehind {

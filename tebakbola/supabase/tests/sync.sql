@@ -66,3 +66,8 @@ update private.sync_usage set requests = 0; update private.settings set days_ahe
 select t.ok(jsonb_array_length(sync_plan() -> 'days') = 3, 'paket gratis: kemarin s.d. besok');
 do $$ begin for i in -1..1 loop perform public.sync_apply((now() at time zone 'utc')::date + i, '[]'); end loop; end $$;
 select t.ok(sync_plan() -> 'days' = '[]', 'paket gratis: tanggal lain tidak diminta');
+
+select sync_apply(null, jsonb_build_array(t.fx(50, '5 hours', 'UPCOMING'), t.fx(51, '5 hours', 'UPCOMING') || '{"home_logo_url":"https://x/1.png"}'));
+select sync_apply(null, jsonb_build_array(t.fx(50, '5 hours', 'UPCOMING') || '{"away_logo_url":"https://x/2.png"}', t.fx(51, '5 hours', 'UPCOMING')));
+select t.ok((select away_logo_url from matches where external_id = 50) = 'https://x/2.png', 'laga lama mendapat logo');
+select t.ok((select home_logo_url from matches where external_id = 51) = 'https://x/1.png', 'logo tidak hilang bila API tak mengirimnya');

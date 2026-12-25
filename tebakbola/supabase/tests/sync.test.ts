@@ -10,7 +10,7 @@ const sources: Source[] = [
 const make = (short: string, o: { league?: number; home?: string; goals?: number[]; ft?: (number | null)[] } = {}): ApiFixture => ({
   fixture: { id: 1, date: "2026-12-26T12:30:00+00:00", status: { short } },
   league: { id: o.league ?? 39 },
-  teams: { home: { name: o.home ?? "Arsenal" }, away: { name: "Chelsea" } },
+  teams: { home: { name: o.home ?? "Arsenal", logo: "https://media.api-sports.io/football/teams/42.png" }, away: { name: "Chelsea" } },
   goals: { home: o.goals?.[0] ?? null, away: o.goals?.[1] ?? null },
   score: { fulltime: { home: o.ft?.[0] ?? null, away: o.ft?.[1] ?? null } },
 });
@@ -20,6 +20,10 @@ test("menyaring liga dan tim", () => {
   assert.equal(toMatchRow(make("NS", { league: 999, home: "Indonesia" }), sources)?.league_name, "Timnas Indonesia");
   assert.equal(toMatchRow(make("NS", { league: 999, home: "Indonesia U23" }), sources), null);
   assert.equal(toMatchRow(make("NS", { league: 999 }), sources), null);
+});
+test("logo ikut disimpan, null bila tidak ada", () => {
+  const row = toMatchRow(make("NS"), sources)!;
+  assert.deepEqual([row.home_logo_url, row.away_logo_url], ["https://media.api-sports.io/football/teams/42.png", null]);
 });
 test("memakai skor 90 menit untuk perpanjangan waktu dan penalti", () => {
   for (const code of ["AET", "PEN"]) {

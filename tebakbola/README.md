@@ -71,8 +71,10 @@ Matikan "Verify JWT" di pengaturan function tersebut.
 
 Yang dipakai adalah skor 90 menit: gol perpanjangan waktu dan adu penalti tidak dihitung. Tulis ini di syarat &
 ketentuan. Menyunting skor, status, atau jam kickoff sendiri otomatis mengunci baris itu dari robot. Pertandingan
-yang ditunda atau batal tidak memberi poin dan mengembalikan jatah 2x. Logo klub sengaja tidak diambil karena
-hak pakainya belum tentu ada; aplikasi menampilkan perisai berinisial.
+yang ditunda atau batal tidak memberi poin dan mengembalikan jatah 2x. Logo klub diambil dari
+API-Football atas pilihan pengelola. Logo adalah merek dagang klub dan bisa memicu pengaduan di Google Play. Untuk
+mematikannya, kosongkan `home_logo_url` dan `away_logo_url` di `fixtures.ts` dan tabel `matches`; aplikasi kembali
+menampilkan perisai berinisial.
 
 ## Yang sengaja berbeda dari PRD
 

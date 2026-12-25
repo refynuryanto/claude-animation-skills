@@ -6,7 +6,7 @@ export type Source = { label: string; league_id: number | null; team_name: strin
 export type ApiFixture = {
   fixture: { id: number; date: string; status: { short: string } };
   league: { id: number };
-  teams: { home: { name: string }; away: { name: string } };
+  teams: { home: { name: string; logo?: string | null }; away: { name: string; logo?: string | null } };
   goals: { home: number | null; away: number | null };
   score: { fulltime: { home: number | null; away: number | null } };
 };
@@ -16,6 +16,8 @@ export type MatchRow = {
   league_name: string;
   home_team: string;
   away_team: string;
+  home_logo_url: string | null;
+  away_logo_url: string | null;
   kickoff_time: string;
   status: "UPCOMING" | "LIVE" | "FINISHED" | "CANCELLED";
   home_score: number | null;
@@ -40,6 +42,8 @@ export function toMatchRow(item: ApiFixture, sources: Source[]): MatchRow | null
     league_name: source.label,
     home_team: teams.home.name,
     away_team: teams.away.name,
+    home_logo_url: teams.home.logo ?? null,
+    away_logo_url: teams.away.logo ?? null,
     kickoff_time: fixture.date,
   };
   const code = fixture.status.short;

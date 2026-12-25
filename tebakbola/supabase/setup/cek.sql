@@ -16,6 +16,8 @@ select bagian, keterangan from (
     union all
     select 4, '4. Pertandingan mendatang', s.label || ': ' || (select count(*) from public.matches m
         where m.league_name = s.label and m.external_id is not null and m.status = 'UPCOMING')
+        || ' (berlogo: ' || (select count(*) from public.matches m where m.league_name = s.label
+        and m.external_id is not null and m.status = 'UPCOMING' and m.home_logo_url is not null) || ')'
     from private.sync_sources s where s.is_active
     union all
     select 5, '5. Kuota hari ini', coalesce((select requests from private.sync_usage
