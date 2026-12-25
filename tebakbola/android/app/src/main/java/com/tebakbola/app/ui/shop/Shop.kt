@@ -1,9 +1,5 @@
 package com.tebakbola.app.ui.shop
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.widget.Toast
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -39,6 +34,7 @@ import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.Product
 import com.tebakbola.app.ui.components.LoadContent
 import com.tebakbola.app.ui.components.PitchTitle
+import com.tebakbola.app.ui.components.openLink
 import com.tebakbola.app.ui.theme.ScoreStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,14 +65,6 @@ fun ShopScreen(viewModel: ShopViewModel) {
             ShopContent(list, { openLink(context, it.affiliateUrl) }, Modifier.weight(1f))
         }
         BannerAd()
-    }
-}
-
-private fun openLink(context: Context, url: String) {
-    try {
-        CustomTabsIntent.Builder().build().launchUrl(context, url.toUri())
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "Tidak ada browser di perangkat ini.", Toast.LENGTH_LONG).show()
     }
 }
 

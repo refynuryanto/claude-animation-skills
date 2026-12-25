@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -45,8 +46,10 @@ import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Profile
 import com.tebakbola.app.ui.components.Avatar
 import com.tebakbola.app.ui.components.LoadContent
+import com.tebakbola.app.ui.components.PRIVACY_URL
 import com.tebakbola.app.ui.components.PitchHeader
 import com.tebakbola.app.ui.components.ShowMessages
+import com.tebakbola.app.ui.components.openLink
 import com.tebakbola.app.ui.components.toLocalText
 import com.tebakbola.app.ui.theme.ScoreStyle
 import kotlinx.coroutines.channels.Channel
@@ -113,6 +116,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, snackbar: SnackbarHostState, onBa
 fun ProfileContent(data: ProfileData, onSignOut: () -> Unit, onDelete: () -> Unit) {
     val profile = data.profile
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -157,6 +161,7 @@ fun ProfileContent(data: ProfileData, onSignOut: () -> Unit, onDelete: () -> Uni
         item {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             OutlinedButton(onSignOut, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) { Text("Keluar") }
+            TextButton({ openLink(context, PRIVACY_URL) }, Modifier.fillMaxWidth()) { Text("Kebijakan privasi") }
             TextButton({ confirmDelete = true }, Modifier.fillMaxWidth()) {
                 Text("Hapus akun", color = MaterialTheme.colorScheme.error)
             }

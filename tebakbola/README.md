@@ -93,7 +93,7 @@ menghapus bonus cepat di soal itu; poin seri diurutkan dari yang lebih dulu menc
    Nama reward harus satu kata tanpa spasi, misalnya `reward`.
 3. Isi ID AdMob di `local.properties`. Build release menolak jalan bila ada yang kosong.
 4. Ganti `applicationId`, nama, dan ikon sesuai brand; siapkan keystore.
-5. Halaman kebijakan privasi dan hapus akun ada di `web/`. Ganti `GANTI_EMAIL`, pasang di hosting, lalu isi tautannya di Play Console.
+5. Halaman kebijakan privasi dan hapus akun ada di `web/` (tempel di tampilan HTML Blogger). Isi tautannya di Play Console.
 6. Periksa aturan hadiah: kebijakan promosi/kontes Google Play, kebijakan iklan rewarded AdMob (iklan di sini
    menambah poin yang menentukan hadiah fisik), dan izin undian/promosi berhadiah di Indonesia.
 

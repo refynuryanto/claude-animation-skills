@@ -27,12 +27,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tebakbola.app.domain.suggestUsername
 import com.tebakbola.app.ui.OnPitch
 import com.tebakbola.app.ui.components.LimeButton
+import com.tebakbola.app.ui.components.PRIVACY_URL
+import com.tebakbola.app.ui.components.openLink
 import com.tebakbola.app.ui.theme.Brand
 
 @Composable
@@ -53,6 +56,7 @@ private fun ErrorText(error: String?) {
 fun SignInScreen(viewModel: AuthViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    val context = LocalContext.current
     AuthLayout {
         Text(
             "SLW\nSkor", color = Brand.Lime,
@@ -68,6 +72,10 @@ fun SignInScreen(viewModel: AuthViewModel) {
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (state.busy) "Memproses..." else "Masuk dengan Google") }
         ErrorText(state.error)
+        TextButton(
+            onClick = { openLink(context, PRIVACY_URL) }, Modifier.align(Alignment.CenterHorizontally),
+            colors = ButtonDefaults.textButtonColors(contentColor = Brand.OnPitch),
+        ) { Text("Kebijakan privasi") }
     }
 }
 
