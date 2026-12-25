@@ -7,7 +7,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 
 /** Isi halamannya ada di folder web/. */
-const val PRIVACY_URL = "https://slwsport.blogspot.com/2026/12/kebijakn-privacy.html"
+const val PRIVACY_URL = "https://slwsport.blogspot.com/2026/12/blogger-kebijakan-privasi.html"
 
 fun openLink(context: Context, url: String) {
     try {
