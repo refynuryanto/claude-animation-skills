@@ -61,3 +61,8 @@ select t.ok((select count(*) from private.sync_days) = 9, '9 tanggal tercakup da
 select t.ok(sync_plan() -> 'days' = '[]', 'tanggal yang gagal tidak diulang terus');
 delete from private.sync_days; update private.sync_usage set requests = 94;
 select t.ok(jsonb_array_length(sync_plan() -> 'days') = 1 and sync_plan() -> 'days' = '[]', 'berhenti di 95% kuota');
+
+update private.sync_usage set requests = 0; update private.settings set days_ahead = 1;
+select t.ok(jsonb_array_length(sync_plan() -> 'days') = 3, 'paket gratis: kemarin s.d. besok');
+do $$ begin for i in -1..1 loop perform public.sync_apply((now() at time zone 'utc')::date + i, '[]'); end loop; end $$;
+select t.ok(sync_plan() -> 'days' = '[]', 'paket gratis: tanggal lain tidak diminta');

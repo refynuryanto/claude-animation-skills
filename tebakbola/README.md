@@ -65,7 +65,7 @@ Matikan "Verify JWT" di pengaturan function tersebut.
 | Kebutuhan | Cara |
 |---|---|
 | Tambah/matikan liga | Tabel `private.sync_sources` (`is_active`) |
-| Ganti paket API | `update private.settings set daily_quota = 7500;` Mulai 1000, skor dipantau lebih rapat |
+| Ganti paket API | Gratis (hanya kemarin s.d. besok): `update private.settings set daily_quota = 100, days_ahead = 1;` Berbayar: `daily_quota = 7500, days_ahead = 7`. Mulai kuota 1000, skor dipantau lebih rapat |
 | Lihat kegagalan | Jalankan `setup/cek.sql`, dan lihat log function |
 | Pakai kembali robot setelah koreksi manual | `update matches set is_manual = false where id = '...';` |
 
