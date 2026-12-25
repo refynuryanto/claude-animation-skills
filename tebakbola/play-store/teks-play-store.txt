@@ -1,0 +1,47 @@
+=== NAMA APLIKASI ===
+SLW Skor
+
+=== DESKRIPSI SINGKAT ===
+Tebak skor bola, adu cepat di kuis, dan naik klasemen. Gratis, tanpa taruhan.
+
+=== DESKRIPSI LENGKAP ===
+Seberapa jago kamu menebak skor? Buktikan di SLW Skor.
+
+TEBAK SKOR
+Isi tebakanmu sebelum kickoff. Tebakan skor yang tepat memberi poin terbanyak, dan tebakan hasil yang benar tetap dapat poin. Skor akhir dan poin masuk otomatis setelah pertandingan selesai.
+
+KUIS BOLA
+Jawab soal seputar sepak bola dengan batas 15 detik. Semakin cepat menjawab, semakin besar peluang dapat bonus poin.
+
+KLASEMEN
+Bersaing dengan pemain lain di klasemen mingguan dan bulanan. Setiap periode dimulai lagi dari nol, jadi semua punya kesempatan.
+
+GRATIS, TANPA TARUHAN
+SLW Skor adalah permainan tebak skor untuk hiburan. Tidak ada uang yang dipertaruhkan, dan poin tidak bisa ditukar dengan uang.
+
+Aplikasi ini memuat iklan. Kamu bisa memilih menonton iklan untuk mendapat bantuan dalam permainan.
+
+SLW Skor tidak berafiliasi dengan klub, liga, atau federasi sepak bola mana pun. Nama dan logo tim adalah milik pemiliknya masing-masing.
+
+=== PENGATURAN LAIN ===
+Jenis: Aplikasi > Game, kategori Olahraga (atau Trivia)
+Gratis
+Email kontak: edoworldsoftware@gmail.com
+Kebijakan privasi: https://slwsport.blogspot.com/2026/12/blogger-kebijakan-privasi.html
+Tautan hapus akun: https://slwsport.blogspot.com/2026/12/blogger-hapus-akun.html
+Berisi iklan: Ya
+Usia target: 13 tahun ke atas (jangan pilih kelompok usia di bawah 13)
+
+=== KEAMANAN DATA (DATA SAFETY) ===
+Mengumpulkan data: Ya
+Data dienkripsi saat dikirim: Ya
+Pengguna bisa meminta data dihapus: Ya
+
+Data yang dikumpulkan:
+- Nama, alamat email, dan ID pengguna: fungsi aplikasi, pengelolaan akun
+- Foto (foto profil Google): fungsi aplikasi
+- Aktivitas aplikasi (interaksi, tebakan, hasil kuis): fungsi aplikasi, pencegahan penipuan
+- ID perangkat atau ID lain (ID iklan): iklan, analisis, pencegahan penipuan. Juga DIBAGIKAN ke Google AdMob.
+- Perkiraan lokasi (dari alamat IP, oleh AdMob): iklan, analisis, pencegahan penipuan. DIBAGIKAN.
+- Info dan performa aplikasi (diagnostik, oleh AdMob): analisis, iklan. DIBAGIKAN.
+- Interaksi aplikasi dengan iklan (oleh AdMob): iklan, analisis, pencegahan penipuan. DIBAGIKAN.
