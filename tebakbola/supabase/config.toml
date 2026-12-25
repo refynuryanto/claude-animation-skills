@@ -2,3 +2,6 @@ project_id = "tebakbola"
 
 [functions.admob-ssv]
 verify_jwt = false   # dipanggil server Google; keasliannya dicek lewat tanda tangan ECDSA
+
+[functions.sync-matches]
+verify_jwt = false   # dipanggil cron; dijaga header x-sync-secret

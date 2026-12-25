@@ -32,7 +32,7 @@ data class HistoryItem(
 }
 
 @Serializable
-enum class MatchStatus { UPCOMING, LIVE, FINISHED }
+enum class MatchStatus { UPCOMING, LIVE, FINISHED, CANCELLED }
 
 @Serializable
 data class Prediction(

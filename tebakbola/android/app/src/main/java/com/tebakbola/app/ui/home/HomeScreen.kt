@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -33,12 +35,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -146,6 +151,10 @@ fun HomeContent(
     onSave: (Match, Int, Int) -> Unit,
     onDouble: (Match) -> Unit,
 ) {
+    val leagues = remember(data.matches) { data.matches.map { it.leagueName }.distinct().sorted() }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val league = picked?.takeIf { it in leagues }
+    val matches = data.matches.filter { league == null || it.leagueName == league }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -154,8 +163,31 @@ fun HomeContent(
         data.latestQuiz?.let { item { QuizBanner(it) { onPlayQuiz(it.id) } } }
         item { Text("Pertandingan", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
         if (data.matches.isEmpty()) item { Text("Belum ada pertandingan. Tarik ke bawah untuk memuat ulang.") }
-        items(data.matches, key = { it.id }) { match ->
+        if (leagues.size > 1) item { LeagueFilter(leagues, league) { picked = it } }
+        items(matches, key = { it.id }) { match ->
             MatchCard(match, now, busyMatchId, { home, away -> onSave(match, home, away) }, { onDouble(match) })
+        }
+    }
+}
+
+@Composable
+private fun LeagueFilter(leagues: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    // Dilebarkan melewati padding daftar agar bisa digeser sampai tepi layar.
+    LazyRow(
+        Modifier.layout { measurable, constraints ->
+            val bleed = 16.dp.roundToPx()
+            val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + bleed * 2))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+        },
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(listOf<String?>(null) + leagues) { league ->
+            FilterChip(
+                selected = league == selected,
+                onClick = { onSelect(league) },
+                label = { Text(league ?: "Semua") },
+            )
         }
     }
 }
@@ -225,7 +257,7 @@ private fun MatchCard(
             if (open) {
                 PredictionActions(match, home, away, busyMatchId, onSave, onDouble)
             } else {
-                PredictionOutcome(saved)
+                PredictionOutcome(match.status, saved)
             }
         }
     }
@@ -289,10 +321,11 @@ private fun DoubleBadge() {
 }
 
 @Composable
-private fun PredictionOutcome(prediction: Prediction?) {
-    if (prediction == null) {
+private fun PredictionOutcome(status: MatchStatus, prediction: Prediction?) {
+    if (prediction == null || status == MatchStatus.CANCELLED) {
         Text(
-            "Kamu tidak menebak pertandingan ini.",
+            if (prediction == null) "Kamu tidak menebak pertandingan ini."
+            else "Pertandingan ditunda atau batal, jadi tidak ada poin.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
         )
         return
@@ -326,6 +359,7 @@ private fun StatusChip(match: Match, now: Instant) {
     val colors = MaterialTheme.colorScheme
     val (text, container, content) = when {
         match.status == MatchStatus.FINISHED -> Triple("Selesai", colors.surfaceVariant, colors.onSurfaceVariant)
+        match.status == MatchStatus.CANCELLED -> Triple("Ditunda/batal", colors.surfaceVariant, colors.onSurfaceVariant)
         match.isOpen(now) && left < 1.hours -> Triple("Tutup ${left.toCountdown()}", Brand.Gold, Brand.Ink)
         match.isOpen(now) ->
             Triple("Tutup ${left.toCountdown()}", colors.primaryContainer, colors.onPrimaryContainer)

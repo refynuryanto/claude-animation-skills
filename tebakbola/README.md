@@ -34,12 +34,44 @@ Supabase, tanpa login, iklan uji Google. Bisa terpasang berdampingan dengan apli
 
 | Tugas | Cara |
 |---|---|
-| Tambah pertandingan | Baris baru di `matches`. Tampil jika kickoff dalam 14 hari ke depan |
-| Input skor akhir | Isi `home_score`, `away_score`, dan `status = FINISHED`, atau `select private.finish_match('<id>', 2, 1);` |
+| Tambah pertandingan | Otomatis (lihat di bawah), atau baris baru di `matches`. Tampil jika kickoff dalam 14 hari ke depan |
+| Input skor akhir | Otomatis, atau isi `home_score`, `away_score`, dan `status = FINISHED`, atau `select private.finish_match('<id>', 2, 1);` |
 | Koreksi skor | Ubah skornya; poin semua pengguna dihitung ulang otomatis |
 | Tambah kuis | `quizzes` dengan `is_active = false`, isi `quiz_questions`, baru aktifkan |
 | Hadiah bulanan | `monthly_prizes`, kolom `month` = tanggal 1 |
 | Produk | `affiliate_products` |
+
+## Jadwal dan skor otomatis (API-Football)
+
+Function `sync-matches` berjalan tiap 5 menit: mengambil jadwal kemarin s.d. 7 hari ke depan, memantau skor
+pertandingan yang sedang berjalan, dan menyimpan skor akhir. Poin lalu dihitung trigger database.
+
+1. Buat akun di api-football.com dan salin kunci API-nya.
+2. Karang satu kata sandi acak panjang untuk `SYNC_SECRET`, lalu dari folder `tebakbola/`:
+   ```
+   supabase db push
+   supabase functions deploy sync-matches
+   supabase secrets set API_FOOTBALL_KEY=... SYNC_SECRET=...
+   ```
+3. Cocokkan liga dan nama tim (memakai 2 permintaan):
+   ```
+   curl -X POST -H "x-sync-secret: ..." "https://<ref>.supabase.co/functions/v1/sync-matches?mode=check"
+   ```
+   **Wajib untuk Liga 1**: pastikan ID di `private.sync_sources` (274) memang kasta tertinggi Indonesia pada musim
+   berjalan, dan tim senior putra memang bernama `Indonesia`. Perbaiki tabel itu bila berbeda.
+4. Isi dua nilai di `supabase/setup/cron.sql`, jalankan di SQL Editor.
+
+| Kebutuhan | Cara |
+|---|---|
+| Tambah/matikan liga | Tabel `private.sync_sources` (`is_active`) |
+| Ganti paket API | `update private.settings set daily_quota = 7500;` Mulai 1000, skor dipantau lebih rapat |
+| Lihat kegagalan | `select * from private.sync_days where error is not null;` dan log function |
+| Pakai kembali robot setelah koreksi manual | `update matches set is_manual = false where id = '...';` |
+
+Yang dipakai adalah skor 90 menit: gol perpanjangan waktu dan adu penalti tidak dihitung. Tulis ini di syarat &
+ketentuan. Menyunting skor, status, atau jam kickoff sendiri otomatis mengunci baris itu dari robot. Pertandingan
+yang ditunda atau batal tidak memberi poin dan mengembalikan jatah 2x. Logo klub sengaja tidak diambil karena
+hak pakainya belum tentu ada; aplikasi menampilkan perisai berinisial.
 
 ## Yang sengaja berbeda dari PRD
 
@@ -68,6 +100,6 @@ menghapus bonus cepat di soal itu; poin seri diurutkan dari yang lebih dulu menc
 
 ```
 supabase/tests/run.sh                        # SQL, butuh PostgreSQL 15+ lokal
-node --test supabase/tests/ssv.test.ts       # Node 22.18+
+node --test supabase/tests/*.test.ts         # Node 22.18+
 cd android && ./gradlew testDebugUnitTest lintDebug
 ```
