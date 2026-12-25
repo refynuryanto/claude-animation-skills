@@ -31,6 +31,11 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${config("GOOGLE_WEB_CLIENT_ID")}\"")
     }
 
+    // Kunci uji bersama, sengaja ikut di-commit: SHA-1-nya terdaftar di Google Sign-In, jadi harus sama di semua mesin.
+    signingConfigs.getByName("debug") {
+        storeFile = file("debug.keystore")
+    }
+
     buildTypes {
         debug {
             // ID uji resmi Google. Mengklik iklan asli saat pengembangan bisa membuat akun AdMob diblokir.
