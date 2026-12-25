@@ -28,36 +28,51 @@ function derToRaw(der: Uint8Array): Uint8Array<ArrayBuffer> {
   return raw;
 }
 
-/**
- * `rawQuery` harus persis seperti diterima (tanpa "?", tanpa decode). Memverifikasi bentuk yang
- * sudah di-decode akan membuka celah penyisipan parameter lewat custom_data.
- */
+/** "ok", atau alasan penolakan untuk dicatat di log. */
+export type Verdict = "ok" | "tanpa tanda tangan" | "parameter ganda" | "kunci tidak dikenal" | "tanda tangan tidak cocok";
+
+/** Seperti verifikator resmi Google (Tink), yang diperiksa adalah query setelah di-decode. */
+function decodeQuery(rawQuery: string): string | null {
+  try {
+    return decodeURIComponent(rawQuery);
+  } catch {
+    return null;
+  }
+}
+
 export async function verifySignature(
   rawQuery: string,
   findKey: (keyId: string) => Promise<string | undefined>,
-): Promise<boolean> {
-  const match = rawQuery.match(/^(.+)&signature=([^&]+)&key_id=(\d+)$/);
-  if (!match) return false;
+): Promise<Verdict> {
+  const match = decodeQuery(rawQuery)?.match(/^(.+)&signature=([^&]+)&key_id=(\d+)$/s);
+  if (!match) return "tanpa tanda tangan";
   const [, content, signature, keyId] = match;
+  // custom_data diisi klien. Setelah di-decode, isinya bisa menyelipkan "&transaction_id=..." palsu.
+  const names = content.split("&").map((part) => part.split("=")[0]);
+  if (new Set(names).size !== names.length) return "parameter ganda";
   const spki = await findKey(keyId);
-  if (!spki) return false;
+  if (!spki) return "kunci tidak dikenal";
   try {
     const algorithm = { name: "ECDSA", namedCurve: "P-256" };
     const key = await crypto.subtle.importKey("spki", base64ToBytes(spki), algorithm, false, ["verify"]);
-    return await crypto.subtle.verify(
+    const valid = await crypto.subtle.verify(
       { name: "ECDSA", hash: "SHA-256" },
       key,
-      derToRaw(base64ToBytes(decodeURIComponent(signature))),
+      derToRaw(base64ToBytes(signature)),
       new TextEncoder().encode(content),
     );
+    return valid ? "ok" : "tanda tangan tidak cocok";
   } catch {
-    return false;
+    return "tanda tangan tidak cocok";
   }
 }
 
 /** Null untuk ping uji dari konsol AdMob, yang tidak membawa data pengguna. */
 export function parseReward(rawQuery: string): Reward | null {
-  const params = new URLSearchParams(rawQuery);
+  const params = new Map((decodeQuery(rawQuery) ?? "").split("&").map((part) => {
+    const at = part.indexOf("=");
+    return [part.slice(0, at), part.slice(at + 1)] as const;
+  }));
   const custom = (params.get("custom_data") ?? "").match(CUSTOM_DATA);
   const userId = params.get("user_id") ?? "";
   const transactionId = params.get("transaction_id");

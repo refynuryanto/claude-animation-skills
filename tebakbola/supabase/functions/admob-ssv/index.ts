@@ -22,7 +22,12 @@ Deno.serve(async (request) => {
   const queryStart = request.url.indexOf("?");
   const rawQuery = queryStart < 0 ? "" : request.url.slice(queryStart + 1);
   try {
-    if (!(await verifySignature(rawQuery, findKey))) return new Response("invalid", { status: 403 });
+    const verdict = await verifySignature(rawQuery, findKey);
+    if (verdict !== "ok") {
+      // Tetap 200: konsol AdMob mensyaratkannya saat URL diuji. Tidak ada hadiah yang diberikan.
+      console.warn(`Diabaikan (${verdict}):`, rawQuery);
+      return new Response("ignored");
+    }
     const reward = parseReward(rawQuery);
     if (!reward) return new Response("ok"); // ping verifikasi URL dari konsol AdMob
 
