@@ -1,6 +1,5 @@
 -- SLW Skor: 10 kuis tambahan (100 soal). Aman dijalankan ulang: kuis yang judulnya sudah ada dilewati.
-create temp table kuis_baru (kuis text, kategori text, soal text, a text, b text, c text, d text, benar text);
-insert into kuis_baru values
+with data (kuis, kategori, soal, a, b, c, d, benar) as (values
 ('Aturan Permainan','Aturan','Berapa pemain satu tim di lapangan saat pertandingan dimulai?','10','9','12','11','D'),
 ('Aturan Permainan','Aturan','Berapa lama waktu normal pertandingan sepak bola dewasa?','100 menit','90 menit','120 menit','80 menit','B'),
 ('Aturan Permainan','Aturan','Apa yang diterima pemain setelah kartu kuning kedua dalam satu laga?','Kartu biru','Kartu putih','Kartu hijau','Kartu merah','D'),
@@ -100,10 +99,13 @@ insert into kuis_baru values
 ('Pemain Legendaris','Pemain','Siapa pemain Afrika pertama yang meraih Ballon d''Or?','George Weah','Yaya Touré','Samuel Eto''o','Didier Drogba','A'),
 ('Pemain Legendaris','Pemain','Siapa yang mencetak 91 gol sepanjang tahun 2012?','Lionel Messi','Zlatan Ibrahimović','Robin van Persie','Cristiano Ronaldo','A'),
 ('Pemain Legendaris','Pemain','Siapa kiper yang meraih Ballon d''Or 1963?','Sepp Maier','Gordon Banks','Lev Yashin','Dino Zoff','C'),
-('Pemain Legendaris','Pemain','Dari negara mana Johan Cruyff berasal?','Denmark','Belgia','Belanda','Jerman','C');
-delete from kuis_baru k using public.quizzes q where q.title = k.kuis;
-insert into public.quizzes (title, category) select distinct kuis, kategori from kuis_baru;
+('Pemain Legendaris','Pemain','Dari negara mana Johan Cruyff berasal?','Denmark','Belgia','Belanda','Jerman','C')
+), baru as (
+    insert into public.quizzes (title, category)
+    select distinct kuis, kategori from data
+    where not exists (select 1 from public.quizzes q where q.title = data.kuis)
+    returning id, title
+)
 insert into public.quiz_questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_option)
-select q.id, k.soal, k.a, k.b, k.c, k.d, k.benar from kuis_baru k join public.quizzes q on q.title = k.kuis;
-drop table kuis_baru;
+select baru.id, soal, a, b, c, d, benar from data join baru on baru.title = data.kuis;
 select 'BERHASIL: ' || (select count(*) from public.quizzes) || ' kuis, ' || (select count(*) from public.quiz_questions) || ' soal' as hasil;
