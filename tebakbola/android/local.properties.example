@@ -9,3 +9,7 @@ ADMOB_APP_ID=
 ADMOB_REWARDED_ID=
 ADMOB_INTERSTITIAL_ID=
 ADMOB_BANNER_ID=
+
+# Kunci upload Play Store (*.jks tidak ikut di-commit).
+UPLOAD_STORE_FILE=upload.jks
+UPLOAD_PASSWORD=

@@ -23,8 +23,8 @@ android {
         applicationId = "com.slwskor.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.1.0"
         buildConfigField("boolean", "DEMO", "false")
         buildConfigField("String", "SUPABASE_URL", "\"${config("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${config("SUPABASE_KEY")}\"")
@@ -34,6 +34,15 @@ android {
     // Kunci uji bersama, sengaja ikut di-commit: SHA-1-nya terdaftar di Google Sign-In, jadi harus sama di semua mesin.
     signingConfigs.getByName("debug") {
         storeFile = file("debug.keystore")
+    }
+    // Kunci upload Play Store: berkas dan sandinya hanya ada di local.properties dan cadangan pengelola.
+    if (config("UPLOAD_STORE_FILE").isNotBlank()) {
+        signingConfigs.create("upload") {
+            storeFile = rootProject.file(config("UPLOAD_STORE_FILE"))
+            storePassword = config("UPLOAD_PASSWORD")
+            keyAlias = "upload"
+            keyPassword = config("UPLOAD_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -52,6 +61,7 @@ android {
             buildConfigField("boolean", "DEMO", "true")
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
