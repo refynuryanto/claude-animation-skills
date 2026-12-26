@@ -139,12 +139,28 @@ data class Leaderboard(
     val me: LeaderboardEntry? = null,
 )
 
+/** Hadiah bulan ini beserta kemajuan pemain. Iklan tidak memengaruhi satu pun angka di sini. */
 @Serializable
-data class Prize(
-    val title: String,
-    val description: String,
+data class Campaign(
+    @SerialName("prize_title") val prizeTitle: String,
+    @SerialName("prize_image_url") val prizeImageUrl: String? = null,
+    @SerialName("consolation_title") val consolationTitle: String? = null,
     val terms: String,
-)
+    @SerialName("winner_count") val winnerCount: Int,
+    /** Tebakan + kuis semua pemain yang dibutuhkan untuk membuka hadiah. */
+    val target: Int,
+    val progress: Int,
+    val unlocked: Boolean,
+    @SerialName("min_active_days") val minActiveDays: Int,
+    @SerialName("min_activity") val minActivity: Int,
+    @SerialName("my_active_days") val myActiveDays: Int,
+    @SerialName("my_activity") val myActivity: Int,
+    /** Poin tanpa bonus iklan; dasar peringkat hadiah. */
+    @SerialName("my_points") val myPoints: Int,
+    @SerialName("my_rank") val myRank: Int? = null,
+) {
+    val qualified: Boolean get() = myActiveDays >= minActiveDays && myActivity >= minActivity
+}
 
 @Serializable
 data class Product(

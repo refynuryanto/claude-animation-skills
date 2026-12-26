@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -50,12 +52,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.tebakbola.app.R
 import com.tebakbola.app.ads.BannerAd
+import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardEntry
 import com.tebakbola.app.domain.LeaderboardPeriod
-import com.tebakbola.app.domain.Prize
 import com.tebakbola.app.ui.components.Avatar
 import com.tebakbola.app.ui.components.LoadContent
 import com.tebakbola.app.ui.components.PitchHeader
@@ -81,7 +84,9 @@ fun LeaderboardScreen(viewModel: LeaderboardViewModel) {
             }
         }
         LoadContent(state.board, viewModel::refresh, Modifier.weight(1f)) { board ->
-            LeaderboardContent(board, state.prize, now, Modifier.weight(1f))
+            // Hadiah berlaku per bulan, jadi tidak ditampilkan di klasemen mingguan.
+            val campaign = state.campaign.takeIf { state.period == LeaderboardPeriod.MONTH }
+            LeaderboardContent(board, campaign, now, Modifier.weight(1f))
         }
         BannerAd()
     }
@@ -106,11 +111,11 @@ private fun PeriodSwitch(selected: LeaderboardPeriod, onSelect: (LeaderboardPeri
 }
 
 @Composable
-fun LeaderboardContent(board: Leaderboard, prize: Prize?, now: Instant, modifier: Modifier = Modifier) {
+fun LeaderboardContent(board: Leaderboard, campaign: Campaign?, now: Instant, modifier: Modifier = Modifier) {
     Column(modifier) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
             item { PodiumStage(board, now) }
-            if (prize != null) item { PrizeCard(prize) }
+            if (campaign != null) item { CampaignCard(campaign) }
             items(board.entries.drop(3), key = { it.rank }) { entry ->
                 EntryRow(entry, Modifier.padding(horizontal = 16.dp))
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -180,22 +185,57 @@ private fun PodiumStep(entry: LeaderboardEntry?, height: Dp, color: Color, modif
 }
 
 @Composable
-private fun PrizeCard(prize: Prize) {
+private fun CampaignCard(campaign: Campaign) {
     var showTerms by rememberSaveable { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth().padding(16.dp), shape = MaterialTheme.shapes.large) {
-        Row(
-            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(Brand.Gold),
-                contentAlignment = Alignment.Center,
-            ) { Icon(painterResource(R.drawable.ic_trophy), contentDescription = null, tint = Brand.Ink) }
-            Column {
-                Text(prize.title, style = MaterialTheme.typography.titleMedium)
-                Text(prize.description, style = MaterialTheme.typography.bodyMedium)
-                TextButton({ showTerms = true }, contentPadding = PaddingValues(0.dp)) { Text("Syarat & ketentuan") }
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).background(Brand.Gold),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_trophy), contentDescription = null, tint = Brand.Ink)
+                    if (campaign.prizeImageUrl != null) {
+                        AsyncImage(campaign.prizeImageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(campaign.prizeTitle, style = MaterialTheme.typography.titleMedium)
+                    Text("Untuk ${campaign.winnerCount} pemenang bulan ini", style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(
+                    if (campaign.unlocked) "Terbuka" else "Terkunci",
+                    Modifier.clip(MaterialTheme.shapes.small).background(if (campaign.unlocked) Brand.Lime else Brand.Gold)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    color = Brand.Ink, style = MaterialTheme.typography.labelMedium,
+                )
             }
+            val fraction = if (campaign.unlocked) 1f else (campaign.progress.toFloat() / campaign.target).coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(8.dp),
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+            )
+            Text(
+                if (campaign.unlocked) "Target bersama tercapai. Hadiah utama terbuka!"
+                else "${campaign.progress} dari ${campaign.target} tebakan dan kuis semua pemain. Main terus untuk membuka hadiahnya!",
+                Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium,
+            )
+            if (!campaign.unlocked && campaign.consolationTitle != null) {
+                Text("Bila tidak tercapai: ${campaign.consolationTitle}", style = MaterialTheme.typography.bodySmall)
+            }
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+                if (campaign.qualified) "Kamu memenuhi syarat hadiah" else "Syarat kamu",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            RequirementRow("Hari aktif", "${campaign.myActiveDays} / ${campaign.minActiveDays}", campaign.myActiveDays >= campaign.minActiveDays)
+            RequirementRow("Tebakan dan kuis", "${campaign.myActivity} / ${campaign.minActivity}", campaign.myActivity >= campaign.minActivity)
+            RequirementRow("Poin hadiah", campaign.myRank?.let { "${campaign.myPoints} (peringkat $it)" } ?: "${campaign.myPoints}", null)
+            Text(
+                "Poin hadiah tidak menghitung bonus dari iklan.",
+                Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall,
+            )
+            TextButton({ showTerms = true }, contentPadding = PaddingValues(0.dp)) { Text("Syarat & ketentuan") }
         }
     }
     if (showTerms) {
@@ -203,7 +243,20 @@ private fun PrizeCard(prize: Prize) {
             onDismissRequest = { showTerms = false },
             confirmButton = { TextButton({ showTerms = false }) { Text("Tutup") } },
             title = { Text("Syarat & ketentuan") },
-            text = { Text(prize.terms, Modifier.verticalScroll(rememberScrollState())) },
+            text = { Text(campaign.terms, Modifier.verticalScroll(rememberScrollState())) },
+        )
+    }
+}
+
+/** [met] null = hanya informasi, bukan syarat. */
+@Composable
+private fun RequirementRow(label: String, value: String, met: Boolean?) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            when (met) { true -> "$value, terpenuhi"; false -> "$value, belum"; null -> value },
+            style = MaterialTheme.typography.titleSmall,
+            color = if (met == true) MaterialTheme.colorScheme.primary else Color.Unspecified,
         )
     }
 }

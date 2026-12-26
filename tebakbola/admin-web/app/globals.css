@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@theme {
+  --color-pitch: #06301d;
+  --color-pitch-2: #0b4229;
+  --color-lime: #d4f53c;
+  --color-ink: #04170e;
+  --color-muted: #52655a;
+  --color-line: #d3dccf;
+  --color-page: #f1f4ee;
+  --color-primary: #0a5c36;
+  --color-danger: #b3261e;
+  --color-warn: #7a4d00;
+}
+body { background: var(--color-page); color: var(--color-ink); }
+button:not(:disabled), [role="switch"]:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }

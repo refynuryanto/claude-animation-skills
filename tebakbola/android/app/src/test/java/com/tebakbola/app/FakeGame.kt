@@ -2,6 +2,7 @@ package com.tebakbola.app
 
 import com.tebakbola.app.domain.AdGate
 import com.tebakbola.app.domain.AnswerOutcome
+import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.GameError
 import com.tebakbola.app.domain.GameException
 import com.tebakbola.app.domain.GameRepository
@@ -9,7 +10,6 @@ import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardPeriod
 import com.tebakbola.app.domain.Match
-import com.tebakbola.app.domain.Prize
 import com.tebakbola.app.domain.Product
 import com.tebakbola.app.domain.Profile
 import com.tebakbola.app.domain.Quiz
@@ -78,7 +78,7 @@ class FakeGame : GameRepository {
     override suspend fun activateDoublePoints(matchId: String) = Unit
     override suspend fun quizzes(): List<Quiz> = emptyList()
     override suspend fun leaderboard(period: LeaderboardPeriod): Leaderboard = error("tidak dipakai")
-    override suspend fun currentPrize(): Prize? = null
+    override suspend fun campaign(): Campaign? = null
     override suspend fun products(): List<Product> = emptyList()
 }
 

@@ -39,7 +39,8 @@ interface GameRepository {
     suspend fun endLifeline(sessionId: String, rewarded: Boolean): QuizSession
 
     suspend fun leaderboard(period: LeaderboardPeriod): Leaderboard
-    suspend fun currentPrize(): Prize?
+    /** Null bila tidak ada hadiah bulan ini. */
+    suspend fun campaign(): Campaign?
     suspend fun products(): List<Product>
 }
 

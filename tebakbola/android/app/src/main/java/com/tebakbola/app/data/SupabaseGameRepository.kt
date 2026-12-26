@@ -2,13 +2,13 @@ package com.tebakbola.app.data
 
 import com.tebakbola.app.core.ServerClock
 import com.tebakbola.app.domain.AnswerOutcome
+import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardPeriod
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.MatchList
-import com.tebakbola.app.domain.Prize
 import com.tebakbola.app.domain.Product
 import com.tebakbola.app.domain.Profile
 import com.tebakbola.app.domain.Quiz
@@ -16,15 +16,11 @@ import com.tebakbola.app.domain.QuizSession
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
-import java.time.ZoneId
-import kotlin.time.toJavaInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-private val WIB = ZoneId.of("Asia/Jakarta")
 
 class SupabaseGameRepository(
     private val client: SupabaseClient,
@@ -112,12 +108,7 @@ class SupabaseGameRepository(
         return board
     }
 
-    override suspend fun currentPrize(): Prize? = guarded {
-        val month = clock.now().toJavaInstant().atZone(WIB).toLocalDate().withDayOfMonth(1)
-        val body = client.postgrest.from("monthly_prizes")
-            .select { filter { eq("month", month.toString()) } }.data
-        json.decodeFromString<List<Prize>>(body).firstOrNull()
-    }
+    override suspend fun campaign(): Campaign? = fetch("get_campaign")
 
     override suspend fun products(): List<Product> = guarded {
         val body = client.postgrest.from("affiliate_products")

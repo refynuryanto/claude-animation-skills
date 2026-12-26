@@ -13,10 +13,10 @@ import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardEntry
 import com.tebakbola.app.domain.LeaderboardPeriod
+import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.MatchStatus
 import com.tebakbola.app.domain.Prediction
-import com.tebakbola.app.domain.Prize
 import com.tebakbola.app.domain.Product
 import com.tebakbola.app.domain.Profile
 import com.tebakbola.app.domain.Quiz
@@ -308,9 +308,10 @@ class DemoGame(private val clock: ServerClock) : GameRepository {
         )
     }
 
-    override suspend fun currentPrize() = Prize(
-        "Hadiah bulan ini (contoh)", "Juara 1-3 mendapat merchandise dari pengelola.",
-        "Ini mode demo. Tidak ada hadiah sungguhan, dan lawan di klasemen hanya data contoh.",
+    override suspend fun campaign() = Campaign(
+        prizeTitle = "Hadiah bulan ini (contoh)", winnerCount = 1, target = 5000, progress = 3120, unlocked = false,
+        terms = "Ini mode demo. Tidak ada hadiah sungguhan, dan lawan di klasemen hanya data contoh.",
+        minActiveDays = 15, minActivity = 20, myActiveDays = 11, myActivity = 20, myPoints = 120, myRank = 4,
     )
 
     override suspend fun products(): List<Product> = listOf(

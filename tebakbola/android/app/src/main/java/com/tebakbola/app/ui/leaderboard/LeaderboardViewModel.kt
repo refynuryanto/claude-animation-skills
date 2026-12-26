@@ -6,10 +6,10 @@ import com.tebakbola.app.core.Load
 import com.tebakbola.app.core.ServerClock
 import com.tebakbola.app.core.attempt
 import com.tebakbola.app.core.reload
+import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardPeriod
-import com.tebakbola.app.domain.Prize
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 data class LeaderboardUiState(
     val period: LeaderboardPeriod = LeaderboardPeriod.MONTH,
     val board: Load<Leaderboard> = Load.Loading,
-    val prize: Prize? = null,
+    val campaign: Campaign? = null,
 )
 
 class LeaderboardViewModel(private val game: GameRepository, private val clock: ServerClock) : ViewModel() {
@@ -52,10 +52,10 @@ class LeaderboardViewModel(private val game: GameRepository, private val clock: 
         job = viewModelScope.launch {
             val board = reload(_state.value.board) { game.leaderboard(_state.value.period) }
             _state.update { it.copy(board = board) }
-            // Banner hadiah hanya pelengkap: gagal memuatnya tidak menutupi klasemen.
+            // Kartu hadiah hanya pelengkap: gagal memuatnya tidak menutupi klasemen.
             attempt({}) {
-                val prize = game.currentPrize()
-                _state.update { it.copy(prize = prize) }
+                val campaign = game.campaign()
+                _state.update { it.copy(campaign = campaign) }
             }
         }
     }
