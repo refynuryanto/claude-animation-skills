@@ -32,8 +32,9 @@ const MESSAGES: Record<string, string> = {
   NOT_STARTED: "Pertandingan belum dimulai, skornya belum bisa diisi.",
   MATCH_NOT_FOUND: "Pertandingan tidak ditemukan.",
   QUIZ_NOT_FOUND: "Kuis tidak ditemukan.",
+  PRODUCT_NOT_FOUND: "Produk tidak ditemukan.",
   "check constraint": "Ada isian di luar batas yang diizinkan.",
-  "Could not find the function": "Database belum diperbarui. Jalankan berkas SQL kampanye dan admin dulu.",
+  "Could not find the function": "Database belum diperbarui. Jalankan berkas SQL terbaru dulu.",
 };
 
 export async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {

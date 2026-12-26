@@ -39,7 +39,7 @@ Supabase, tanpa login, iklan uji Google. Bisa terpasang berdampingan dengan apli
 | Koreksi skor | Ubah skornya; poin semua pengguna dihitung ulang otomatis |
 | Tambah kuis | `quizzes` dengan `is_active = false`, isi `quiz_questions`, baru aktifkan |
 | Hadiah bulanan | `monthly_prizes`, kolom `month` = tanggal 1 |
-| Produk | `affiliate_products` |
+| Produk | Panel admin, menu **Toko** (tabel `affiliate_products`) |
 
 ## Jadwal dan skor otomatis (API-Football)
 

@@ -1,5 +1,5 @@
 "use client";
-import { CalendarDays, CircleHelp, LayoutDashboard, ListOrdered, LogOut, Trophy } from "lucide-react";
+import { CalendarDays, CircleHelp, LayoutDashboard, ListOrdered, LogOut, ShoppingBag, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,6 +13,7 @@ const MENU = [
   { href: "/matches/", label: "Pertandingan", icon: CalendarDays },
   { href: "/league/", label: "Liga 1", icon: ListOrdered },
   { href: "/leaderboard/", label: "Pemenang", icon: Trophy },
+  { href: "/shop/", label: "Toko", icon: ShoppingBag },
 ];
 
 /** Penjaga ini hanya untuk tampilan. Yang benar-benar menolak non-admin adalah database. */
