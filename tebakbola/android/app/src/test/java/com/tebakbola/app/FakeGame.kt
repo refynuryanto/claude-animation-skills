@@ -9,6 +9,7 @@ import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardPeriod
+import com.tebakbola.app.domain.League
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.Product
 import com.tebakbola.app.domain.Profile
@@ -74,6 +75,7 @@ class FakeGame : GameRepository {
     override suspend fun setFcmToken(token: String?) = Unit
     override suspend fun deleteAccount() = Unit
     override suspend fun matches(): List<Match> = emptyList()
+    override suspend fun league(): League = error("tidak dipakai")
     override suspend fun savePrediction(matchId: String, home: Int, away: Int) = Unit
     override suspend fun activateDoublePoints(matchId: String) = Unit
     override suspend fun quizzes(): List<Quiz> = emptyList()

@@ -6,6 +6,7 @@ import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Leaderboard
+import com.tebakbola.app.domain.League
 import com.tebakbola.app.domain.LeaderboardPeriod
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.MatchList
@@ -64,6 +65,12 @@ class SupabaseGameRepository(
         val list: MatchList = fetch("get_matches")
         clock.sync(list.serverTime)
         return list.matches
+    }
+
+    override suspend fun league(): League {
+        val league: League = fetch("get_league")
+        clock.sync(league.serverTime)
+        return league
     }
 
     override suspend fun savePrediction(matchId: String, home: Int, away: Int) {

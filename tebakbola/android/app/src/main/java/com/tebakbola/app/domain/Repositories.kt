@@ -24,6 +24,7 @@ interface GameRepository {
     suspend fun deleteAccount()
 
     suspend fun matches(): List<Match>
+    suspend fun league(): League
     suspend fun savePrediction(matchId: String, home: Int, away: Int)
     suspend fun activateDoublePoints(matchId: String)
 

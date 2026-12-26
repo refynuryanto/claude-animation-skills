@@ -13,6 +13,8 @@ import com.tebakbola.app.domain.HistoryItem
 import com.tebakbola.app.domain.Leaderboard
 import com.tebakbola.app.domain.LeaderboardEntry
 import com.tebakbola.app.domain.LeaderboardPeriod
+import com.tebakbola.app.domain.League
+import com.tebakbola.app.domain.LeagueRow
 import com.tebakbola.app.domain.Campaign
 import com.tebakbola.app.domain.Match
 import com.tebakbola.app.domain.MatchStatus
@@ -151,6 +153,18 @@ class DemoGame(private val clock: ServerClock) : GameRepository {
             it.attempts = 0
             it.session = null
         }
+    }
+
+    override suspend fun league(): League {
+        val now = clock.now()
+        val teams = listOf("Persija Jakarta", "Persib Bandung", "Persebaya Surabaya", "Arema FC", "Bali United", "PSM Makassar")
+        return League(
+            now, scoresAt = now, tableAt = now, matches = matches().filter { it.leagueName.contains("Indonesia") },
+            standings = teams.mapIndexed { i, team ->
+                val win = 9 - i
+                LeagueRow(i + 1, team, null, 14, win, 3, 11 - win, 24 - i, 10 + i, win * 3 + 3)
+            },
+        )
     }
 
     override suspend fun matches(): List<Match> {

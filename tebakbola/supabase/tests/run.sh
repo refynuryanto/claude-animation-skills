@@ -8,5 +8,5 @@ trap 'dropdb --force "$db"' EXIT
 run() { psql -X -q -v ON_ERROR_STOP=1 -d "$db" "$@"; }
 run -f tests/stub_supabase.sql
 for f in migrations/*.sql; do run -1 -f "$f"; done
-run -v seed=seed.sql -f tests/test.sql -f tests/campaign.sql -f tests/sync.sql -f <(grep -v "^create extension" setup/cron.sql) -f tests/cron.sql -f setup/cek.sql 2>&1 >/dev/null | sed -E 's/^psql:[^ ]+ //; s/^NOTICE:  //'
+run -v seed=seed.sql -f tests/test.sql -f tests/campaign.sql -f tests/sync.sql -f tests/league.sql -f <(grep -v "^create extension" setup/cron.sql) -f tests/cron.sql -f setup/cek.sql 2>&1 >/dev/null | sed -E 's/^psql:[^ ]+ //; s/^NOTICE:  //'
 echo "SEMUA TEST LULUS"

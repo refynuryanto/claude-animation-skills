@@ -49,6 +49,8 @@ import com.tebakbola.app.ui.home.HomeScreen
 import com.tebakbola.app.ui.home.HomeViewModel
 import com.tebakbola.app.ui.leaderboard.LeaderboardScreen
 import com.tebakbola.app.ui.leaderboard.LeaderboardViewModel
+import com.tebakbola.app.ui.league.LeagueScreen
+import com.tebakbola.app.ui.league.LeagueViewModel
 import com.tebakbola.app.ui.profile.ProfileScreen
 import com.tebakbola.app.ui.profile.ProfileViewModel
 import com.tebakbola.app.ui.quiz.QuizListScreen
@@ -62,6 +64,7 @@ import com.tebakbola.app.ui.theme.Brand
 private enum class Tab(val route: String, val label: String, @param:DrawableRes val icon: Int) {
     HOME("home", "Beranda", R.drawable.ic_ball),
     QUIZ("quiz", "Kuis", R.drawable.ic_quiz),
+    LEAGUE("league", "Liga 1", R.drawable.ic_table),
     LEADERBOARD("leaderboard", "Klasemen", R.drawable.ic_trophy),
     SHOP("shop", "Toko", R.drawable.ic_store),
 }
@@ -145,6 +148,7 @@ private fun MainNavigation(container: AppContainer, userId: String) {
                     onPlay = { nav.navigate("$PLAY/$it") { launchSingleTop = true } },
                 )
             }
+            composable(Tab.LEAGUE.route) { LeagueScreen(viewModel { LeagueViewModel(container.game) }) }
             composable(Tab.LEADERBOARD.route) {
                 LeaderboardScreen(viewModel { LeaderboardViewModel(container.game, container.clock) })
             }

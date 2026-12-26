@@ -70,6 +70,40 @@ data class MatchList(
 )
 
 @Serializable
+data class LeagueRow(
+    val position: Int,
+    val team: String,
+    @SerialName("logo_url") val logoUrl: String? = null,
+    val played: Int,
+    val win: Int,
+    val draw: Int,
+    val loss: Int,
+    @SerialName("goals_for") val goalsFor: Int,
+    @SerialName("goals_against") val goalsAgainst: Int,
+    val points: Int,
+)
+
+/** Pertandingan seminggu ke belakang s.d. dua minggu ke depan dan klasemen satu liga. */
+@Serializable
+data class League(
+    @SerialName("server_time") val serverTime: Instant,
+    /** Skor terakhir diterima dari penyedia data. */
+    @SerialName("scores_at") val scoresAt: Instant? = null,
+    @SerialName("table_at") val tableAt: Instant? = null,
+    /** False = urutan dihitung sendiri, bisa berbeda dari tabel resmi bila poin sama. */
+    val official: Boolean = false,
+    val standings: List<LeagueRow>,
+    val matches: List<Match>,
+) {
+    /** Termasuk yang sudah lewat jam kickoff tetapi skornya belum masuk. */
+    val live: List<Match> get() = matches.filter {
+        it.status == MatchStatus.LIVE || it.status == MatchStatus.UPCOMING && it.kickoffTime <= serverTime
+    }
+    val upcoming: List<Match> get() = matches.filter { it.isOpen(serverTime) }
+    val finished: List<Match> get() = matches.filter { it.status == MatchStatus.FINISHED }.sortedByDescending { it.kickoffTime }
+}
+
+@Serializable
 data class Quiz(
     val id: String,
     val title: String,

@@ -1,5 +1,5 @@
 import { rpc } from "../_shared/rpc.ts";
-import { type ApiFixture, apiError, type MatchRow, type Source, toMatchRow } from "./fixtures.ts";
+import { type ApiFixture, type ApiStandings, apiError, type MatchRow, type Source, toMatchRow, toTableRows } from "./fixtures.ts";
 
 const API = "https://v3.football.api-sports.io";
 
@@ -16,7 +16,12 @@ async function callApi<T>(path: string): Promise<T[]> {
 }
 
 async function sync() {
-  const plan = await rpc<{ days: string[]; fixture_ids: number[]; sources: Source[] }>("sync_plan");
+  const plan = await rpc<{
+    days: string[];
+    fixture_ids: number[];
+    sources: Source[];
+    standings: { league_id: number; season: number } | null;
+  }>("sync_plan");
   const pull = async (path: string): Promise<MatchRow[]> =>
     (await callApi<ApiFixture>(path)).map((f) => toMatchRow(f, plan.sources)).filter((row) => row !== null);
 
@@ -42,6 +47,17 @@ async function sync() {
     // Kegagalan ikut dicatat (private.sync_days.error) agar tanggal itu tidak diulang terus-menerus.
     const saved = await rpc("sync_apply", { p_day: day, p_fixtures: rows, p_error: failure });
     report[day] = failure ?? saved;
+  }
+  if (plan.standings) {
+    const { league_id, season } = plan.standings;
+    try {
+      const rows = toTableRows(await callApi<ApiStandings>(`/standings?league=${league_id}&season=${season}`));
+      report.standings = await rpc("sync_standings", { p_rows: rows });
+    } catch (error) {
+      console.error("klasemen", error);
+      report.standings = String(error);
+      await rpc("sync_standings", { p_rows: [], p_error: String(error) });
+    }
   }
   return report;
 }

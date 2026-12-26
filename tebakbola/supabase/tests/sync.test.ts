@@ -1,7 +1,7 @@
 // Jalankan: node --test tests/sync.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type ApiFixture, apiError, type Source, toMatchRow } from "../functions/sync-matches/fixtures.ts";
+import { type ApiFixture, apiError, type Source, toMatchRow, toTableRows } from "../functions/sync-matches/fixtures.ts";
 
 const sources: Source[] = [
   { label: "Timnas Indonesia", league_id: null, team_name: "Indonesia" },
@@ -41,4 +41,13 @@ test("status lain", () => {
 test("membaca kesalahan yang dibalas dengan HTTP 200", () => {
   assert.equal(apiError({ errors: [] }), null);
   assert.equal(apiError({ errors: { plan: "Free plans do not have access" } }), "Free plans do not have access");
+});
+test("klasemen memakai grup terbesar, kosong bila tidak ada", () => {
+  const team = (rank: number, name: string) => ({
+    rank, points: 7, team: { name }, all: { win: 2, draw: 1, lose: 0, goals: { for: 5, against: 1 } },
+  });
+  const rows = toTableRows([{ league: { standings: [[team(1, "A")], [team(1, "B"), team(2, "C")]] } }]);
+  assert.deepEqual(rows.map((r) => r.team), ["B", "C"]);
+  assert.deepEqual(rows[0], { rank: 1, points: 7, team: "B", logo_url: null, win: 2, draw: 1, loss: 0, goals_for: 5, goals_against: 1 });
+  assert.deepEqual(toTableRows([]), []);
 });

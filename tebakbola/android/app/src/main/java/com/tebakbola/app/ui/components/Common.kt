@@ -64,6 +64,10 @@ fun ShowMessages(messages: Flow<String>, host: SnackbarHostState) {
 
 private val dateTime = DateTimeFormatter.ofPattern("EEE, d MMM HH:mm", Locale.forLanguageTag("id-ID"))
 
+private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("id-ID"))
+
+fun Instant.toLocalTime(): String = time.format(toJavaInstant().atZone(ZoneId.systemDefault()))
+
 /** Zona waktu perangkat: penonton di WITA/WIT melihat jam setempat. */
 fun Instant.toLocalText(): String = dateTime.format(toJavaInstant().atZone(ZoneId.systemDefault()))
 

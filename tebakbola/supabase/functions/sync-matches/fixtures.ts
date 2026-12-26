@@ -62,6 +62,31 @@ export function toMatchRow(item: ApiFixture, sources: Source[]): MatchRow | null
   return null; // TBD (jam belum pasti) dan kode baru yang tidak dikenal
 }
 
+type ApiStanding = {
+  rank: number;
+  points: number;
+  team: { name: string; logo?: string | null };
+  all: { win: number; draw: number; lose: number; goals: { for: number; against: number } };
+};
+export type ApiStandings = { league: { standings: ApiStanding[][] } };
+
+/** Bila ada beberapa grup (misalnya babak juara), yang dipakai adalah tabel terbesar. */
+export function toTableRows(response: ApiStandings[]) {
+  const groups = response[0]?.league.standings ?? [];
+  const table = groups.reduce<ApiStanding[]>((best, group) => group.length > best.length ? group : best, []);
+  return table.map(({ rank, points, team, all }) => ({
+    rank,
+    points,
+    team: team.name,
+    logo_url: team.logo ?? null,
+    win: all.win,
+    draw: all.draw,
+    loss: all.lose,
+    goals_for: all.goals.for,
+    goals_against: all.goals.against,
+  }));
+}
+
 /** API ini membalas HTTP 200 walau gagal; kesalahannya ada di field `errors` (array atau objek). */
 export function apiError(body: { errors?: unknown }): string | null {
   const errors = Object.values((body.errors ?? {}) as Record<string, unknown>);

@@ -29,3 +29,8 @@ export interface Winners {
   min_activity: number | null; winner_count: number | null; prize_title: string | null; consolation_title: string | null;
   players: Player[];
 }
+export interface League {
+  label: string | null; source: "API" | "MANUAL" | null; updated_at: string | null; checked_at: string | null;
+  error: string | null; unknown: string[];
+  standings: (import("./table-text.ts").TableRow & { position: number; played: number; points: number })[];
+}

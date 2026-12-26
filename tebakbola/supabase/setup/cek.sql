@@ -23,6 +23,9 @@ select bagian, keterangan from (
     select 5, '5. Kuota hari ini', coalesce((select requests from private.sync_usage
         where day = (now() at time zone 'utc')::date), 0) || ' dari ' || daily_quota from private.settings
     union all
+    select 5, '5b. Klasemen Liga 1', 'sumber: ' || coalesce(source, 'belum ada') || ' | tim: '
+        || (select count(*) from private.league_table) || coalesce(' | jawaban API: ' || error, '') from private.league_info
+    union all
     select 6, '6. Liga Indonesia di API', concat_ws(' | ', l ->> 'id', l ->> 'name',
         'musim ' || (l #>> '{current,year}'), 'sampai ' || (l #>> '{current,end}'))
     from checked, jsonb_array_elements(c -> 'indonesian_leagues') l
