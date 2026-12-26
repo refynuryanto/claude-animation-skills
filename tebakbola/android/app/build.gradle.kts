@@ -23,8 +23,8 @@ android {
         applicationId = "com.slwskor.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.0"
+        versionCode = 8
+        versionName = "1.2.1"
         buildConfigField("boolean", "DEMO", "false")
         buildConfigField("String", "SUPABASE_URL", "\"${config("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${config("SUPABASE_KEY")}\"")
