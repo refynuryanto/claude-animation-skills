@@ -17,6 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
@@ -32,6 +37,7 @@ import com.tebakbola.app.core.Load
 import com.tebakbola.app.core.reload
 import com.tebakbola.app.domain.GameRepository
 import com.tebakbola.app.domain.Product
+import com.tebakbola.app.ui.components.FilterChips
 import com.tebakbola.app.ui.components.LoadContent
 import com.tebakbola.app.ui.components.PitchTitle
 import com.tebakbola.app.ui.components.openLink
@@ -45,12 +51,7 @@ class ShopViewModel(private val game: GameRepository) : ViewModel() {
     private val _products = MutableStateFlow<Load<List<Product>>>(Load.Loading)
     val products: StateFlow<Load<List<Product>>> = _products.asStateFlow()
 
-    init {
-        refresh()
-    }
-
     fun refresh() {
-        _products.value = Load.Loading
         viewModelScope.launch { _products.value = reload(_products.value) { game.products() } }
     }
 }
@@ -59,8 +60,12 @@ class ShopViewModel(private val game: GameRepository) : ViewModel() {
 fun ShopScreen(viewModel: ShopViewModel) {
     val products by viewModel.products.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
     Column(Modifier.fillMaxSize()) {
-        PitchTitle("Toko", "Rekomendasi jersey dan perlengkapan bola")
+        PitchTitle("SLW Sport Collection", "Rekomendasi Sport kit dari SuperLeagueWatch")
         LoadContent(products, viewModel::refresh, Modifier.weight(1f)) { list ->
             ShopContent(list, { openLink(context, it.affiliateUrl) }, Modifier.weight(1f))
         }
@@ -70,6 +75,9 @@ fun ShopScreen(viewModel: ShopViewModel) {
 
 @Composable
 fun ShopContent(products: List<Product>, onBuy: (Product) -> Unit, modifier: Modifier = Modifier) {
+    val categories = remember(products) { products.map { it.category }.distinct().sorted() }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val category = picked?.takeIf { it in categories }
     LazyVerticalGrid(
         GridCells.Fixed(2),
         modifier.fillMaxWidth(),
@@ -88,7 +96,10 @@ fun ShopContent(products: List<Product>, onBuy: (Product) -> Unit, modifier: Mod
                 if (products.isEmpty()) Text("Belum ada produk.")
             }
         }
-        items(products, key = { it.id }) { product ->
+        if (categories.size > 1) {
+            item(span = { GridItemSpan(maxLineSpan) }) { FilterChips(categories, category) { picked = it } }
+        }
+        items(products.filter { category == null || it.category == category }, key = { it.id }) { product ->
             Card(shape = MaterialTheme.shapes.large) {
                 AsyncImage(
                     product.imageUrl, contentDescription = null,

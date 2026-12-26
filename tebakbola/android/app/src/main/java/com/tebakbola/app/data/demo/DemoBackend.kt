@@ -336,6 +336,7 @@ class DemoGame(private val clock: ServerClock) : GameRepository {
             "$i", title, price,
             imageUrl = "android.resource://${BuildConfig.APPLICATION_ID}/${R.drawable.demo_jersey}",
             affiliateUrl = "https://www.google.com/search?q=jersey+bola",
+            category = if (i < 2) "Jersey" else "Koleksi lain",
         )
     }
 

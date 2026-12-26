@@ -203,6 +203,7 @@ data class Product(
     @SerialName("price_label") val priceLabel: String,
     @SerialName("image_url") val imageUrl: String,
     @SerialName("affiliate_url") val affiliateUrl: String,
+    val category: String = "Lainnya",
 )
 
 /** Nama enum = kolom ad_rewards.purpose di database. */

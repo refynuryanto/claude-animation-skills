@@ -34,4 +34,4 @@ export interface League {
   error: string | null; unknown: string[];
   standings: (import("./table-text.ts").TableRow & { position: number; played: number; points: number })[];
 }
-export interface Product { id: string; title: string; price_label: string; image_url: string; affiliate_url: string; is_active: boolean }
+export interface Product { id: string; title: string; price_label: string; image_url: string; affiliate_url: string; is_active: boolean; category: string }

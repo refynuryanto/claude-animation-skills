@@ -45,3 +45,17 @@ export async function rpc<T>(name: string, params?: Record<string, unknown>): Pr
   }
   return data as T;
 }
+
+export interface ProductInfo { title: string | null; price: string | null; image: string | null; note: string | null }
+
+/** Edge Function product-info. Null = tidak ada yang bisa dibaca, dengan alasannya. */
+export async function fetchProduct(url: string): Promise<{ info: ProductInfo | null; reason: string }> {
+  const { data, error } = await supabase.functions.invoke<ProductInfo>("product-info", { body: { url } });
+  if (!error && data) return { info: data, reason: data.note ?? "" };
+  const response = (error as { context?: unknown } | null)?.context;
+  if (!(response instanceof Response)) return { info: null, reason: "Pengisian otomatis belum terpasang atau tidak ada koneksi." };
+  const code = await response.json().then((b) => b.error as string, () => "");
+  if (code === "UNKNOWN_STORE") return { info: null, reason: "Toko ini belum didukung untuk pengisian otomatis." };
+  if (code === "ADMIN_ONLY") return { info: null, reason: MESSAGES.ADMIN_ONLY! };
+  return { info: null, reason: response.status === 404 ? "Function product-info belum dipasang di Supabase." : "Halaman toko tidak bisa dibuka." };
+}
