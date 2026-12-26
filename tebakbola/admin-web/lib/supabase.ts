@@ -1,8 +1,28 @@
 import { createClient } from "@supabase/supabase-js";
 
+// Dibaca sebelum createClient, karena supabase-js bisa membersihkan alamatnya.
+const returned = typeof location === "undefined" ? null : new URLSearchParams(location.search);
+const urlError = returned?.get("error_description") ?? returned?.get("error") ?? null;
+
 export const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_KEY!, {
   auth: { flowType: "pkce" },
 });
+
+const LOGIN_ERROR = "login-error";
+/** Simpan alasan login gagal supaya bisa ditampilkan di halaman login. */
+export async function rememberLoginError() {
+  const { error } = await supabase.auth.initialize();
+  const text = urlError ?? error?.message;
+  if (text) sessionStorage.setItem(LOGIN_ERROR, text);
+}
+export function takeLoginError(): string {
+  const text = sessionStorage.getItem(LOGIN_ERROR) ?? "";
+  sessionStorage.removeItem(LOGIN_ERROR);
+  if (!text) return "";
+  if (text.includes("Unable to exchange external code")) return "Google menolak Client Secret yang tersimpan di Supabase. Isi ulang Client ID dan Client Secret dari client SLW Skor Web.";
+  if (text.includes("access_denied")) return "Login dibatalkan, atau akun ini belum diizinkan di Google Cloud.";
+  return `Login gagal: ${text}`;
+}
 
 const MESSAGES: Record<string, string> = {
   ADMIN_ONLY: "Akun ini bukan admin.",

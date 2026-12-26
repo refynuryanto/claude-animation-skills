@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { rpc, supabase } from "@/lib/supabase";
+import { rememberLoginError, rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const MENU = [
@@ -26,7 +26,10 @@ export function Shell({ title, actions, children }: { title: string; actions?: R
     const check = async () => {
       const { data } = await supabase.auth.getSession();
       if (!alive) return;
-      if (!data.session) return router.replace("/login/");
+      if (!data.session) {
+        await rememberLoginError();
+        return router.replace("/login/");
+      }
       setEmail(data.session.user.email ?? "");
       try {
         const ok = await rpc<boolean>("admin_check");

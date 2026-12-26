@@ -3,12 +3,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/surface";
-import { supabase } from "@/lib/supabase";
+import { supabase, takeLoginError } from "@/lib/supabase";
 
 export default function Login() {
   const router = useRouter();
   const [error, setError] = useState("");
   useEffect(() => {
+    setError((old) => old || takeLoginError());
     void supabase.auth.getSession().then(({ data }) => { if (data.session) router.replace("/dashboard/"); });
   }, [router]);
   const login = async () => {

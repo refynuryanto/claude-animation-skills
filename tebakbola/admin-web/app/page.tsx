@@ -4,6 +4,6 @@ import { useEffect } from "react";
 
 export default function Page() {
   const router = useRouter();
-  useEffect(() => router.replace("/dashboard/"), [router]);
+  useEffect(() => router.replace(`/dashboard/${location.search}`), [router]);
   return null;
 }
