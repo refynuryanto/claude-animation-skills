@@ -87,7 +87,10 @@ Deno.serve(async (request) => {
     const page = readPage(html, url);
     const ids = shopeeIds(url);
     let official: ProductInfo | null = null;
-    let note: string | null = null;
+    // Halaman Shopee tidak memuat data produk (dicek 27 Des 2026); hanya API resminya yang memberikannya.
+    let note: string | null = ids && !Deno.env.get("SHOPEE_APP_ID")
+      ? "Shopee hanya membuka harga dan gambar lewat Open API, yang belum disambungkan."
+      : null;
     try {
       if (ids) official = await fromShopee(ids.item);
     } catch (error) {

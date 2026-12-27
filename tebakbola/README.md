@@ -66,6 +66,7 @@ Matikan "Verify JWT" di pengaturan function tersebut.
 |---|---|
 | Tambah/matikan liga | Tabel `private.sync_sources` (`is_active`) |
 | Klasemen Liga 1 | Otomatis bila paket API membukanya (`sync_plan().standings`). Bila ditolak, isi sekali di panel menu **Liga 1**; hasil berikutnya ditambahkan sendiri. Pasang function `sync-matches` **sebelum** migrasi `20261226000003_league.sql` |
+| Isi otomatis produk | Function `product-info` (Verify JWT mati). Untuk Shopee perlu Secrets `SHOPEE_APP_ID` dan `SHOPEE_APP_SECRET` dari Open API Shopee Affiliate; tanpa itu hanya nama yang mungkin terbaca |
 | Ganti paket API | Gratis (hanya kemarin s.d. besok, skor diambil per tanggal karena `ids` ditolak): `update private.settings set daily_quota = 100, days_ahead = 1;` Berbayar: `daily_quota = 7500, days_ahead = 7`. Mulai kuota 1000, skor dipantau lebih rapat |
 | Lihat kegagalan | Jalankan `setup/cek.sql`, dan lihat log function |
 | Pakai kembali robot setelah koreksi manual | `update matches set is_manual = false where id = '...';` |
