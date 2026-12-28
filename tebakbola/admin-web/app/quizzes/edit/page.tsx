@@ -39,7 +39,7 @@ function Editor({ quiz }: { quiz: QuizDetail | null }) {
   const [category, setCategory] = useState(quiz?.category ?? "");
   const [active, setActive] = useState(quiz?.is_active ?? true);
   const [questions, setQuestions] = useState<Draft[]>(() => quiz?.questions.length ? quiz.questions.map(draft) : [draft()]);
-  const [dialog, setDialog] = useState<"claude" | "json" | null>(null);
+  const [dialog, setDialog] = useState<"ai" | "json" | null>(null);
   const { busy, message, setMessage, run } = useAction();
   const filled = questions.filter((q) => !isBlank(q));
   const add = (list: Question[]) => setQuestions((all) => [...all.filter((q) => !isBlank(q)), ...list.map(draft)]);
@@ -61,7 +61,7 @@ function Editor({ quiz }: { quiz: QuizDetail | null }) {
         <Field label="Kategori (opsional)"><Input maxLength={40} value={category} onChange={(e) => setCategory(e.target.value)} /></Field>
         <div className="flex items-center gap-3"><Switch label="Kuis aktif" checked={active} onChange={setActive} /><span className="text-sm font-semibold">Tampil di aplikasi</span></div>
         <div className="flex flex-wrap gap-2 md:justify-end">
-          <Button onClick={() => setDialog("claude")}>Buat soal dengan Claude</Button>
+          <Button onClick={() => setDialog("ai")}>Buat soal otomatis</Button>
           <Button variant="outline" onClick={() => setDialog("json")}>Tempel soal JSON</Button>
         </div>
       </Card>
@@ -79,7 +79,7 @@ function Editor({ quiz }: { quiz: QuizDetail | null }) {
               </div>
             ))}
           </fieldset>
-          {q.reason && <p className="text-sm text-muted">Alasan dari Claude: {q.reason}</p>}
+          {q.reason && <p className="text-sm text-muted">Alasan dari AI: {q.reason}</p>}
           <Field label="Poin" className="w-28"><Input type="number" required min={1} max={100} value={Number.isNaN(q.points) ? "" : q.points} onChange={(e) => patch(q.key, { points: e.target.valueAsNumber })} /></Field>
         </Card>
       ))}
@@ -91,7 +91,7 @@ function Editor({ quiz }: { quiz: QuizDetail | null }) {
       <Dialog open={dialog === "json"} onClose={() => setDialog(null)} title="Tempel soal JSON">
         <Importer room={50 - filled.length} onCancel={() => setDialog(null)} onImport={(list) => { add(list); setDialog(null); }} />
       </Dialog>
-      <Dialog open={dialog === "claude"} onClose={() => setDialog(null)} title="Buat soal dengan Claude">
+      <Dialog open={dialog === "ai"} onClose={() => setDialog(null)} title="Buat soal otomatis">
         <Generator room={50 - filled.length} avoid={filled.map((q) => q.question_text)} onCancel={() => setDialog(null)} onDone={(made) => {
           add(made.questions);
           setTitle((t) => t || made.title);
@@ -148,7 +148,7 @@ function Generator({ room, avoid, onDone, onCancel }: { room: number; avoid: str
       <Field label="Bahan (opsional)" hint="Tempel artikel atau data untuk topik terbaru, seperti musim yang sedang berjalan. Soal hanya diambil dari bahan ini.">
         <Textarea rows={5} maxLength={20000} disabled={busy} value={material} onChange={(e) => setMaterial(e.target.value)} />
       </Field>
-      {busy ? <Notice tone="warn">Claude sedang menulis soal. Biasanya selesai dalam satu sampai dua menit, jangan tutup halaman ini.</Notice> : message?.tone === "error" && <Notice tone="error">{message.text}</Notice>}
+      {busy ? <Notice tone="warn">AI sedang menulis soal. Biasanya selesai dalam satu sampai dua menit, jangan tutup halaman ini.</Notice> : message?.tone === "error" && <Notice tone="error">{message.text}</Notice>}
       <div className="flex gap-2"><Button disabled={busy} onClick={submit}>{busy ? "Membuat soal..." : "Buat soal"}</Button><Button variant="outline" disabled={busy} onClick={onCancel}>Batal</Button></div>
     </div>
   );

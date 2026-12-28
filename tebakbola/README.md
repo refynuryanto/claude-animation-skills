@@ -67,7 +67,7 @@ Matikan "Verify JWT" di pengaturan function tersebut.
 | Tambah/matikan liga | Tabel `private.sync_sources` (`is_active`) |
 | Klasemen Liga 1 | Otomatis bila paket API membukanya (`sync_plan().standings`). Bila ditolak, isi sekali di panel menu **Liga 1**; hasil berikutnya ditambahkan sendiri. Pasang function `sync-matches` **sebelum** migrasi `20261226000003_league.sql` |
 | Isi otomatis produk | Function `product-info` (Verify JWT mati). Untuk Shopee perlu Secrets `SHOPEE_APP_ID` dan `SHOPEE_APP_SECRET` dari Open API Shopee Affiliate; tanpa itu hanya nama yang mungkin terbaca |
-| Soal otomatis dari Claude | Function `generate-quiz` (Verify JWT mati), Secret `ANTHROPIC_API_KEY` dari platform.claude.com. Secret opsional `ANTHROPIC_MODEL` mengganti modelnya. Hasil mengisi formulir kuis dan baru tersimpan setelah admin menekan Simpan |
+| Soal otomatis | Function `generate-quiz` (Verify JWT mati). Secret `GEMINI_API_KEY` (aistudio.google.com, paket gratis) atau `ANTHROPIC_API_KEY` (platform.claude.com, berbayar); bila keduanya ada, Gemini yang dipakai. Secret opsional `GEMINI_MODEL` dan `ANTHROPIC_MODEL` mengganti modelnya. Hasil mengisi formulir kuis dan baru tersimpan setelah admin menekan Simpan |
 | Ganti paket API | Gratis (hanya kemarin s.d. besok, skor diambil per tanggal karena `ids` ditolak): `update private.settings set daily_quota = 100, days_ahead = 1;` Berbayar: `daily_quota = 7500, days_ahead = 7`. Mulai kuota 1000, skor dipantau lebih rapat |
 | Lihat kegagalan | Jalankan `setup/cek.sql`, dan lihat log function |
 | Pakai kembali robot setelah koreksi manual | `update matches set is_manual = false where id = '...';` |

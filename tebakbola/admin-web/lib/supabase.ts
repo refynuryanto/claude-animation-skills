@@ -62,12 +62,12 @@ export async function fetchProduct(url: string): Promise<{ info: ProductInfo | n
 }
 
 const AI_MESSAGES: Record<string, string> = {
-  AI_NO_KEY: "Kunci Claude belum disimpan. Isi ANTHROPIC_API_KEY di Supabase, menu Edge Functions, Secrets.",
-  AI_KEY: "Kunci Claude ditolak. Periksa lagi ANTHROPIC_API_KEY di Supabase Secrets.",
+  AI_NO_KEY: "Kunci AI belum disimpan. Isi GEMINI_API_KEY (gratis) atau ANTHROPIC_API_KEY di Supabase, menu Edge Functions, Secrets.",
+  AI_KEY: "Kunci AI ditolak. Periksa lagi GEMINI_API_KEY atau ANTHROPIC_API_KEY di Supabase Secrets.",
   AI_CREDIT: "Saldo Claude habis. Isi saldonya di platform.claude.com, menu Billing.",
-  AI_BUSY: "Claude sedang sibuk atau batas pemakaian tercapai. Coba lagi beberapa menit lagi.",
+  AI_BUSY: "Layanan AI sedang sibuk atau kuotanya habis. Coba lagi beberapa menit lagi, atau besok.",
   AI_TIMEOUT: "Pembuatan soal terlalu lama. Coba dengan jumlah soal yang lebih sedikit.",
-  AI_REFUSED: "Claude menolak topik ini. Coba tulis topiknya dengan kalimat lain.",
+  AI_REFUSED: "AI menolak topik ini. Coba tulis topiknya dengan kalimat lain.",
   AI_FAILED: "Soal gagal dibuat. Coba lagi.",
   INVALID_INPUT: "Isi topiknya dulu.",
 };

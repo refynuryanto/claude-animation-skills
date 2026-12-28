@@ -1,4 +1,5 @@
-import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
+import { askClaude } from "./claude.ts";
+import { askGemini } from "./gemini.ts";
 import { buildPrompt, readOrder, SCHEMA, SYSTEM, toQuestions } from "./quiz.ts";
 
 const CORS = {
@@ -30,15 +31,7 @@ async function usedQuestions(request: Request): Promise<string[]> {
   return details.flatMap((d) => (d as { questions: { question_text: string }[] }).questions.map((q) => q.question_text)).slice(0, 250);
 }
 
-function errorCode(error: unknown): string {
-  if (error instanceof Anthropic.APIUserAbortError || error instanceof Anthropic.APIConnectionTimeoutError) return "AI_TIMEOUT";
-  if (!(error instanceof Anthropic.APIError)) return "AI_FAILED";
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return "AI_KEY";
-  // Saldo habis bisa datang sebagai billing_error, atau sebagai 400 yang menyebut saldo di pesannya.
-  if (error.type === "billing_error" || /credit balance/i.test(error.message)) return "AI_CREDIT";
-  if (error instanceof Anthropic.RateLimitError || error.type === "overloaded_error") return "AI_BUSY";
-  return "AI_FAILED";
-}
+const secret = (name: string) => Deno.env.get(name)?.trim() || undefined;
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -46,33 +39,26 @@ Deno.serve(async (request) => {
   try {
     const admin = await rpc(request, "admin_check").catch(() => false);
     if (admin !== true) return reply({ error: "ADMIN_ONLY" }, 403);
-    const apiKey = Deno.env.get("ANTHROPIC_API_KEY")?.trim();
-    if (!apiKey) return reply({ error: "AI_NO_KEY" }, 503);
+    // Yang gratis didahulukan. Bila kuotanya habis, tidak diam-diam pindah ke yang berbayar.
+    const gemini = secret("GEMINI_API_KEY");
+    const claude = secret("ANTHROPIC_API_KEY");
+    if (!gemini && !claude) return reply({ error: "AI_NO_KEY" }, 503);
     const order = readOrder(await request.json().catch(() => null));
     if (!order) return reply({ error: "INVALID_INPUT" }, 400);
 
     const used = [...new Set([...order.avoid, ...(await usedQuestions(request))])];
-    const client = new Anthropic({ apiKey, maxRetries: 1 });
-    const message = await client.beta.messages.stream({
-      model: Deno.env.get("ANTHROPIC_MODEL")?.trim() || "claude-opus-5-6",
-      max_tokens: 16_000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-      system: SYSTEM,
-      messages: [{ role: "user", content: buildPrompt(order, used) }],
-    }, { signal: AbortSignal.timeout(TIME_LIMIT) }).finalMessage();
-    console.log("generate-quiz", message.model, message.stop_reason, JSON.stringify(message.usage));
-
-    if (message.stop_reason === "refusal") return reply({ error: "AI_REFUSED" }, 422);
-    const text = message.content.findLast((block) => block.type === "text");
-    if (message.stop_reason !== "end_turn" || !text) return reply({ error: "AI_FAILED" }, 502);
-    const result = JSON.parse(text.text);
+    const prompt = buildPrompt(order, used);
+    const signal = AbortSignal.timeout(TIME_LIMIT);
+    const answer = gemini
+      ? await askGemini(gemini, secret("GEMINI_MODEL"), SYSTEM, prompt, SCHEMA, signal)
+      : await askClaude(claude!, secret("ANTHROPIC_MODEL"), SYSTEM, prompt, SCHEMA, signal);
+    if ("error" in answer) return reply({ error: answer.error }, 502);
+    const result = JSON.parse(answer.text);
     const questions = toQuestions(result.soal, order.count);
     if (!questions.length) return reply({ error: "AI_FAILED" }, 502);
     return reply({ title: String(result.judul).slice(0, 80), category: String(result.kategori).slice(0, 40), questions });
   } catch (error) {
     console.error(error);
-    return reply({ error: errorCode(error) }, 502);
+    return reply({ error: error instanceof DOMException && error.name === "TimeoutError" ? "AI_TIMEOUT" : "AI_FAILED" }, 502);
   }
 });

@@ -6,6 +6,8 @@ export const LEVELS: Record<string, string> = {
 };
 
 export interface Order { topic: string; level: string; count: number; material: string; avoid: string[] }
+/** Jawaban layanan AI: teks JSON, atau kode kesalahan untuk panel. */
+export type GeneratedText = { text: string } | { error: string };
 export interface GeneratedQuestion {
   question_text: string; option_a: string; option_b: string; option_c: string; option_d: string;
   correct_option: "A" | "B" | "C" | "D"; points: number; reason: string; doubtful: boolean;
