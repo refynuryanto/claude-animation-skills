@@ -14,6 +14,8 @@ export interface Question {
   id?: string; question_text: string; option_a: string; option_b: string; option_c: string; option_d: string;
   correct_option: Letter; points: number;
 }
+/** reason dan doubtful hanya untuk pemeriksaan di panel; tidak ikut disimpan. */
+export interface GeneratedQuestion extends Question { reason: string; doubtful: boolean }
 export interface QuizDetail { id: string; title: string; category: string | null; is_active: boolean; questions: Question[] }
 export interface MatchRow {
   id: string; league_name: string; home_team: string; away_team: string; kickoff_time: string;

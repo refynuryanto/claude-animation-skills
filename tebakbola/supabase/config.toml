@@ -5,3 +5,9 @@ verify_jwt = false   # dipanggil server Google; keasliannya dicek lewat tanda ta
 
 [functions.sync-matches]
 verify_jwt = false   # dipanggil cron; dijaga header x-sync-secret
+
+[functions.product-info]
+verify_jwt = false   # admin diperiksa lewat admin_check
+
+[functions.generate-quiz]
+verify_jwt = false   # admin diperiksa lewat admin_check

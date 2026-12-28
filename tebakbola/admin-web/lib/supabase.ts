@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { GeneratedQuestion } from "./types";
 
 // Dibaca sebelum createClient, karena supabase-js bisa membersihkan alamatnya.
 const returned = typeof location === "undefined" ? null : new URLSearchParams(location.search);
@@ -58,4 +59,29 @@ export async function fetchProduct(url: string): Promise<{ info: ProductInfo | n
   if (code === "UNKNOWN_STORE") return { info: null, reason: "Toko ini belum didukung untuk pengisian otomatis." };
   if (code === "ADMIN_ONLY") return { info: null, reason: MESSAGES.ADMIN_ONLY! };
   return { info: null, reason: response.status === 404 ? "Function product-info belum dipasang di Supabase." : "Halaman toko tidak bisa dibuka." };
+}
+
+const AI_MESSAGES: Record<string, string> = {
+  AI_NO_KEY: "Kunci Claude belum disimpan. Isi ANTHROPIC_API_KEY di Supabase, menu Edge Functions, Secrets.",
+  AI_KEY: "Kunci Claude ditolak. Periksa lagi ANTHROPIC_API_KEY di Supabase Secrets.",
+  AI_CREDIT: "Saldo Claude habis. Isi saldonya di platform.claude.com, menu Billing.",
+  AI_BUSY: "Claude sedang sibuk atau batas pemakaian tercapai. Coba lagi beberapa menit lagi.",
+  AI_TIMEOUT: "Pembuatan soal terlalu lama. Coba dengan jumlah soal yang lebih sedikit.",
+  AI_REFUSED: "Claude menolak topik ini. Coba tulis topiknya dengan kalimat lain.",
+  AI_FAILED: "Soal gagal dibuat. Coba lagi.",
+  INVALID_INPUT: "Isi topiknya dulu.",
+};
+export interface QuizOrder { topic: string; level: string; count: number; material: string; avoid: string[] }
+export interface GeneratedQuiz { title: string; category: string; questions: GeneratedQuestion[] }
+
+/** Edge Function generate-quiz. Hasilnya belum tersimpan. */
+export async function generateQuiz(order: QuizOrder): Promise<GeneratedQuiz> {
+  const { data, error } = await supabase.functions.invoke<GeneratedQuiz>("generate-quiz", { body: order });
+  if (!error && data) return data;
+  const response = (error as { context?: unknown } | null)?.context;
+  if (!(response instanceof Response)) throw new Error("Function generate-quiz belum dipasang di Supabase, atau tidak ada koneksi.");
+  const code = await response.json().then((b) => String(b.error), () => "");
+  if (response.status === 404) throw new Error("Function generate-quiz belum dipasang di Supabase.");
+  if (response.status === 504 || response.status === 546) throw new Error(AI_MESSAGES.AI_TIMEOUT);
+  throw new Error(AI_MESSAGES[code] ?? MESSAGES[code] ?? AI_MESSAGES.AI_FAILED);
 }
