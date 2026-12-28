@@ -109,3 +109,10 @@ supabase/tests/run.sh                        # SQL, butuh PostgreSQL 15+ lokal
 node --test supabase/tests/*.test.ts         # Node 22.18+
 cd android && ./gradlew testDebugUnitTest lintDebug
 ```
+
+## Panel admin di hosting sendiri
+
+`.github/workflows/panel-ftp.yml` membangun dan mengunggah `admin-web` lewat FTPS setiap kali foldernya berubah di branch
+kerja. Isi Secrets GitHub: `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_DIR`. Panel harus berada di akar domain atau
+subdomain (bukan subfolder) dan memakai HTTPS. Pengunggah tidak pernah menghapus berkas, dan menolak folder yang sudah
+berisi situs lain (penandanya `slw-panel.txt`).
